@@ -1,0 +1,60 @@
+# Pendientes
+
+Lo que quedó abierto. Fuentes: ver `FUENTES.md`. Las decisiones que dependen del autor están marcadas «decide el autor».
+
+## Requerimientos con Duda=TRUE en el backlog
+
+- **Req. 63, historial de producto:** queda como wishlist por ahora; puede servir para la defensa del proyecto. La tabla `HistorialEstados` existe pero ningún código la escribe. [B, C03, autor, repo]
+
+## Requerimientos por implementar (Hecho=FALSE y no Descartados)
+
+- **Cuenta corriente:** Req. 29 (resumen por cliente), 30 (liquidaciones, con 30.1 y 30.2), 33 (vista `MovimientoCuenta`, con 33.1-33.3), 34 y 35. La ruta `/estados-cuenta` muestra una pantalla en construcción. Orden sugerido: 33, 29, 34, 35 y al final las liquidaciones. [B, C19, repo]
+- **Notificaciones por email:** Req. 36, 37 y 38. [B, C01]
+- **Repuestos:** Req. 39-46; incluirlos en la orden de reparación se difiere hasta ese módulo. [B, M3]
+- **Historiales (la hoja los marca Hecho por error):** el autor confirmó que no se implementaron. Req. 13 (historial de modificaciones de válvulas) y Req. 14 (registro de cada cambio de estado en `HistorialEstados`) están sin hacer; el Req. 19 (historial de cambios de clientes) está hecho solo en parte (`ultima_modificacion`). [B, repo, autor]
+- **Subrequisitos sin fila en el backlog** (la hoja es una lista general; los subrequisitos salen de un análisis detallado): 27.0, 31.1, 32.1-32.3, 33.1-33.3 y 30.1-30.2; su detalle está en `sprints.txt` y en `Requirements/Modulo_Contable/`. [autor, M6]
+- **Documentos de requerimientos de órdenes de reparación** (Req. 25, 26, 27 y 27.0): solo existe `Req_28.md`. Pueden reconstruirse con C13, C14 y C15. [autor]
+
+## Decisiones que quedan al autor
+
+- **Anular o eliminar órdenes y pagos:** hoy una orden 'Cerrada' no se anula y un pago solo se elimina en 'Borrador'; un estado 'Anulada' queda pendiente. [C01, C17, autor]
+- **Válvulas y órdenes:** evaluar si es correcto que una válvula 'Reparada' quede sin orden y que una orden quede sin válvulas reparadas. [M5, autor]
+- **Dashboard (Req. 10):** la información está mockeada y falta conectarla al backend; el momento está por decidir. [C04, autor]
+- **Req. 9 (accesos rápidos del dashboard):** figura Descartado en la hoja pero los accesos existen y funcionan, y hoy no cambian según el cliente. Falta decidir si la hoja lo pasa a Hecho. [B, autor]
+- **Error HTTP:** migrar los módulos viejos (auth, user, client, product) de `.status` a `.statusCode`. [repo, C08, autor]
+- **Autenticación del backend:** las rutas no usan un middleware de autenticación ni de roles (hay comentarios «pendiente»); implementarla está pendiente. [repo, autor]
+- **Forma de la respuesta de la API:** normalizar `{ success, message, data }` en todo el sistema (hoy solo payment, receipt y repairOrder). [CL, repo, autor]
+- **Módulo de validación duplicado:** centralizarlo, después de evaluarlo. [C10, autor]
+- **Método de lectura de precios (`findAllActive`):** funciona; evaluar si necesita cambios. [M1, repo, autor]
+- **Pantalla vieja `RegisterReceptionPage.jsx`:** se mantiene por si hace falta; evaluar eliminarla. [repo, autor]
+- **Dirección del cliente:** evaluar la forma más correcta de guardarla y consultarla (hoy un único campo `direccion`, compuesto desde provincia, ciudad, calle y número). [SQL, repo, autor]
+- **Índice único de clientes:** hoy es `cuit`; evaluar con el cliente cuál es el índice más correcto (CUIT, apellido y nombre o email, como pide la hoja). [B, SQL, autor]
+- **Mismo nombre para el estado de las órdenes en la documentación:** `Req_33.md`, `Req_34.md`, `Req_35.md` y la hoja llaman «Borrador» a la orden sin cerrar, pero el esquema usa 'Abierta'; sugerencia: unificar a 'Abierta' para órdenes. [R, SQL, autor (4.1)]
+
+## Tareas técnicas a aplicar
+
+- **`HistorialEstados.id_historial` sin `AUTO_INCREMENT`:** el autor pidió agregarlo para aplicarlo. Cambio propuesto (sin aplicar, porque la pasada 2 no modifica el esquema):
+  `ALTER TABLE HistorialEstados MODIFY id_historial INT NOT NULL AUTO_INCREMENT;`
+  Va en el script de migración versionado. [repo, autor, CL]
+- **Corregir la hoja del backlog:** Req. 13 y 14 pasan a no hechos, el Req. 19 a parcial, y revisar el estado del Req. 9; exportar de nuevo `Requirements/BACKLOG.csv`. [autor]
+- **Botones de funciones pendientes:** «Gestionar Proveedores» (y cualquier acceso sin funcionalidad) debe mostrarse desactivado y, al pasar el cursor o hacer clic, indicar que la funcionalidad está pendiente. [repo, autor]
+- **Script de backup con `mysqldump`:** no existe; el Informe de Avance 1 prometió backups semanales. [C05, autor]
+- **Mover la regla de `index.css` a CLAUDE.md** junto con la convención de errores y los punteros a `conocimiento/`, al cerrar esta destilación. [autor]
+- **Nuevo dump con datos de catálogos** (`DiccionarioEstado`, `EstadoPago`, `MedioPago`, `EstadoOrdenReparacion`, etc.): los volcados actuales de `database_dumps/` no traen datos; el autor generará uno nuevo y entonces se verificarán las transiciones de estado. [repo, autor]
+- **Corregir un comentario obsoleto** de `payment.service.js`: dice que los pagos no pueden eliminarse, pero los pagos en 'Borrador' sí se eliminan. [repo, autor]
+- **Reemplazar los IDs de estado fijos** (`ESTADO_PRODUCTO_REPARADO = 3`, `id_estado_orden = 1/2`) por consulta o constantes semánticas. [repo, M6, autor]
+- **Crear la vista `MovimientoCuenta`** (Req. 33): sigue pendiente de implementar. [R, autor]
+
+## Wishlist (fuera del alcance del PFC o sin decidir)
+
+- **Proveedores y `RepuestoCompra`:** registro, precio de compra, comparación y código por proveedor (Req. 48-51, Descartados para el PFC); pueden implementarse después. [C01, C02, autor]
+- **Garantías y devoluciones (registro detallado):** hoy se manejan como cualquier producto, con precio 0 fijado a mano en la orden. Queda como wishlist, con prioridad mínima, registrar la válvula original y marcar la garantía o devolución; no refleja cómo funciona el taller en la realidad. [C02, autor]
+- **Estado «Entregada» de las órdenes:** se confirmará con el sistema en uso. [C14, C15, autor]
+- **Historial de precios** (pantalla para consultar versiones anteriores de la lista). [M1, autor]
+- **Historial de producto** (Req. 63). [C03, autor]
+- **Auditoría de pagos:** documento formal con la exportación de pagos por rango de fechas, para después de la presentación académica. [C06, autor]
+- **Release remoto del servidor del cliente** (Docker Hub, GitHub Actions o acceso remoto). [C05, autor]
+- **Estados de producto adicionales** («Pagada», «Listo para entrega»): se conservan los seis actuales; los demás se incorporarían solo si el cliente los pide con el sistema en funcionamiento. [C01, C02, autor]
+- **Cantidad de categorías de cliente:** a definir por el cliente con el sistema en funcionamiento (hoy cinco). [M1, C06, autor]
+- **WhatsApp** como canal de notificación, si el cliente lo pide y lo paga. [C01]
+- **Importaciones por lotes** (válvulas, clientes, repuestos, proveedores, productos nuevos): Descartadas en el backlog; si se retoman, el formato recomendado era CSV. [B, C06, C11]
