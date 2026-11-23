@@ -27,12 +27,12 @@ describe('RepairOrderService Unit Tests', () => {
         jest.clearAllMocks();
     });
 
-    it('debe crear una orden "Abierta" correctamente y calcular el importe total', async () => {
+    it('debe crear una orden en "Borrador" correctamente y calcular el importe total', async () => {
         // Arrange (Preparación)
         const mockDTO = {
             id_cliente: 1,
-            es_cerrada: false, // Orden Abierta
-            observaciones: "Test abierta",
+            es_cerrada: false, // Orden en Borrador
+            observaciones: "Test borrador",
             items: [
                 { id_producto: 10, precio_final: 5000 },
                 { id_producto: 11, precio_final: 7500 }
@@ -51,7 +51,7 @@ describe('RepairOrderService Unit Tests', () => {
         expect(mockConnection.beginTransaction).toHaveBeenCalled();
         
         // Verificamos que se calculó bien el total (5000 + 7500 = 12500)
-        // y que se mandó el estado 1 (Abierta)
+        // y que se mandó el estado 1 (Borrador)
         expect(RepairOrder.create).toHaveBeenCalledWith(
             expect.objectContaining({
                 id_cliente: 1,
@@ -99,7 +99,7 @@ describe('RepairOrderService Unit Tests', () => {
         const rawFilters = {
             id_orden_reparacion: '00150', // Debe transformarse a '150' con la regex ^0+
             id_cliente: '2',
-            estado: 'Abierta',
+            estado: 'Borrador',
             sort_by: 'importe_total',
             sort_order: 'dsc' // Debe normalizarse a DESC
         };
@@ -113,7 +113,7 @@ describe('RepairOrderService Unit Tests', () => {
         expect(RepairOrder.findAll).toHaveBeenCalledWith({
             id_orden_reparacion: '150',
             id_cliente: '2',
-            estado: 'Abierta',
+            estado: 'Borrador',
             sort_by: 'importe_total',
             sort_order: 'DESC'
         });
@@ -208,7 +208,7 @@ describe('RepairOrderService Unit Tests', () => {
     describe('updateRepairOrder', () => {
         const mockOpenOrder = {
             id_orden_reparacion: 5,
-            estado_orden_nombre: 'Abierta',
+            estado_orden_nombre: 'Borrador',
             observaciones: 'Observación original',
             productos: [
                 { id_producto: 10 },
@@ -300,7 +300,7 @@ describe('RepairOrderService Unit Tests', () => {
             );
         });
 
-        it('debe recalcular el importe_total y mantener la orden Abierta cuando es_cerrada es false', async () => {
+        it('debe recalcular el importe_total y mantener la orden en Borrador cuando es_cerrada es false', async () => {
             RepairOrder.findById.mockResolvedValue(mockOpenOrder);
             Product.unlinkFromRepairOrder.mockResolvedValue(1);
             Product.updateForRepairOrder.mockResolvedValue(1);

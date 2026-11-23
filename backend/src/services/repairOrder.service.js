@@ -24,7 +24,7 @@ class RepairOrderService {
             throw error;
         }
 
-        // Definir estado lógico (1 = Abierta, 2 = Cerrada) según el payload
+        // Definir estado lógico (1 = Borrador, 2 = Cerrada) según el payload
         const id_estado_orden = dto.es_cerrada ? 2 : 1; 
         const fecha_cierre = dto.es_cerrada ? new Date() : null;
 
@@ -189,7 +189,7 @@ class RepairOrderService {
      * @param {Object} filters - Criterios opcionales de búsqueda e inclusión.
      * @param {string|number|null} [filters.id_orden_reparacion] - Identificador parcial de la orden para búsqueda.
      * @param {number|null} [filters.id_cliente] - Identificador único de un cliente para filtrado directo.
-     * @param {string|null} [filters.estado] - Estado de la orden (ej. 'Abierta', 'Cerrada', 'Entregada').
+     * @param {string|null} [filters.estado] - Estado de la orden (ej. 'Borrador', 'Cerrada', 'Entregada').
      * @param {string} [filters.sort_by='fecha_creacion'] - Concepto base para ordenar la grilla de datos.
      * @param {string} [filters.sort_order='DESC'] - Sentido del ordenamiento ('ASC' o 'DESC').
      * @returns {Promise<Array<Object>>} Retorna la lista de órdenes procesadas.

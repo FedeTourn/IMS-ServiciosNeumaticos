@@ -104,7 +104,7 @@ Lista cronológica de lo que el autor confirmó u ordenó. Cada decisión lleva 
 ## 2026-07 a 2026-08: órdenes de reparación
 
 ### D21. La orden funciona como remito
-- **Decisión:** crear una orden pasa los productos a 'Reparado' (o 'No Reparable') y fija su precio individual; 'Guardar' deja la orden 'Abierta' y 'Guardar y Cerrar' la deja 'Cerrada' e inmutable, con modal de confirmación; el alcance excluye repuestos por ahora.
+- **Decisión:** crear una orden pasa los productos a 'Reparado' (o 'No Reparable') y fija su precio individual; 'Guardar' deja la orden en 'Borrador' (antes 'Abierta') y 'Guardar y Cerrar' la deja 'Cerrada' e inmutable, con modal de confirmación; el alcance excluye repuestos por ahora.
 - **Fuente:** M3, C13.
 
 ### D22. Carga de precios y detalle
@@ -115,7 +115,7 @@ Lista cronológica de lo que el autor confirmó u ordenó. Cada decisión lleva 
 - **Decisión:** el frontend envía el estado final y el servicio calcula las diferencias; al desvincular, la válvula conserva su estado 'Reparado' y puede reasignarse a otra orden no cerrada.
 - **Motivo:** el trabajo técnico es físico e invariable y la pieza se guarda en otro lugar del taller.
 - **Descartado:** volver a 'Recibido' al desvincular.
-- **Fuente:** M5, C16; reasignación y regla de órdenes abiertas [autor].
+- **Fuente:** M5, C16; reasignación y regla de órdenes en borrador [autor].
 
 ## 2026-09: módulo contable
 
@@ -135,16 +135,53 @@ Lista cronológica de lo que el autor confirmó u ordenó. Cada decisión lleva 
 - **Fuente:** [autor], R (`Req_29.md`); M6 las menciona.
 
 ### D27. Liquidaciones y vistas de cuenta
-- **Decisión:** la liquidación es un PDF equivalente a imprimir la pantalla y solo incluye lo firme (órdenes 'Cerradas' y pagos 'Aceptados') del período, con banner si hay borradores; la pantalla de movimientos por cliente muestra los pagos 'Borrador' y 'Aceptado' y las órdenes 'Abierta' y 'Cerrada', con otro banner; el resumen general lista el saldo de cada cliente.
+- **Decisión:** la liquidación es un PDF equivalente a imprimir la pantalla y solo incluye lo firme (órdenes 'Cerradas' y pagos 'Aceptados') del período, con banner si hay borradores; la pantalla de movimientos por cliente muestra los pagos 'Borrador' y 'Aceptado' y las órdenes 'Borrador' y 'Cerrada' (estas últimas solo a modo de consulta, ver D30), con otro banner; el resumen general lista el saldo de cada cliente.
 - **Fuente:** C17, C19.
 
 ### D28. Orden de implementación contable
 - **Decisión:** catálogos de pago, luego pagos, motor contable, consulta y saldo, y por último liquidaciones.
 - **Fuente:** C19.
 
+### D29. Liquidación sin persistir y con saldo inicial
+- **Decisión:** la liquidación (Req. 30) no se guarda: se calcula en cada previsualización y se imprime desde el navegador (`@media print`), sin número ni historial. Incluye el saldo inicial del período (saldo firme anterior a `fecha_desde`) y el saldo progresivo arranca desde ahí.
+- **Descartado:** tabla `Liquidacion` con numeración (se evaluará más adelante); generar el PDF en el servidor; saldo que arranca en cero.
+- **Fuente:** [autor], R (`Req_30.md`).
+- **Banner de borradores (30.2):** además de los movimientos no firmes del período, resume los anteriores al período que sean accionables (órdenes 'Borrador'; pagos 'Borrador' o 'Pendiente de acreditación'), con detalle desplegable. Descartado: avisar de los posteriores a la fecha hasta, y de los pagos 'Rechazado' fuera del período.
+
+### D29b. Movimientos de cuenta (Req. 34) con rango de fechas
+- **Decisión:** la pantalla de movimientos por cliente filtra por rango de fechas y, por defecto, muestra el último mes, para no leer siempre toda la tabla. El saldo progresivo arranca desde una fila "Saldo anterior" (saldo firme previo a `fecha_desde`), con la misma consulta que usa la liquidación (Req. 30).
+- **Descartado:** traer siempre el historial completo; saldo progresivo que arranca en cero.
+- **Fuente:** [autor], R (`Req_34.md`).
+
+### D30. Fecha de movimiento de una orden y órdenes en borrador
+- **Decisión:** el movimiento de una orden se ubica por su `fecha_cierre` (cuando la deuda es exigible). Una orden en 'Borrador' no genera un movimiento firme: se muestra en la vista de movimientos solo a modo de consulta («lo que se viene»), ubicada por su fecha de creación, y no se asienta en la liquidación ni en el saldo.
+- **Descartado:** usar la fecha de creación para las órdenes cerradas; usar una fecha de entrega (`OrdenReparacion` no la tiene; existe solo en `Producto`); excluir las órdenes en borrador de la vista.
+- **Fuente:** [autor].
+
+### D31. Estado inicial de la orden se llama 'Borrador'
+- **Decisión:** se unifica el nombre del estado de la orden sin cerrar a 'Borrador' (igual que los pagos), porque la documentación contable ya lo usa y el cambio en el código es chico.
+- **Descartado:** unificar a 'Abierta'.
+- **Fuente:** [autor]. Aplicado en la fila de `EstadoOrdenReparacion`, el frontend, los comentarios del backend y los tests.
+
+### D32. Cliente HTTP compartido en el frontend
+- **Decisión:** se crea `frontend/src/services/apiClient.js` (auth, JSON, normalización de errores con `statusCode`, desempaquetado de `{ success, message, data }`, armado de query sin valores vacíos). Se estrena con el Req. 33.2 migrando `repairOrder.service.js`; los servicios nuevos lo usan desde el inicio y los viejos se migran de a uno. Nombre de las funciones: `apiXxx`. Por defecto devuelve `data.data`; debe ofrecer una opción para devolver el cuerpo completo cuando la UI necesite `message` u otros campos de la raíz (ver advertencia 3 de `Req_33_2.md`).
+- **Descartado por ahora:** generador de clientes a partir de OpenAPI (no hay TypeScript ni esquema; queda como mejora futura).
+- **Fuente:** [autor].
+
+### D33. Orden de implementación de afuera hacia adentro
+- **Decisión:** las funcionalidades se implementan empezando por la UI, que define el contrato que necesita el backend (UI, integración, controlador, servicio, modelo, base de datos), una funcionalidad acotada por vez.
+- **Descartado:** el orden «servicio primero» que figura en la sección *Implementation order* de `CLAUDE.md` (pendiente de actualizar).
+- **Fuente:** [autor].
+
+### D34. Componentes comunes (atoms y molecules) antes de migrar las pantallas
+- **Decisión:** todo elemento de UI (botón, tabla, select, buscador, modal, etc.) se arma con componentes compartidos de `frontend/src/components/common/`. Al implementar un requerimiento, si el elemento no existe se crea primero en `common/` con las variantes necesarias y después se usa en la pantalla; si existe pero falta una variante, se agrega al mismo componente. Los estilos van como clases semánticas en `index.css` sin prefijos por página (`ro-`, `pay-`). Un requerimiento no migra pantallas existentes como efecto colateral; la migración se pide aparte. `common/` queda plano por ahora; la división en `atoms/` y `molecules/` se hace durante la migración. La regla quedó en `CLAUDE.md` para que rija en todas las sesiones.
+- **Motivo:** hay 14 archivos con `<table>` con estilos distintos (Tailwind inline en `ClientsPage`, `pay-list-table`, `ro-table`) y `index.css` tiene 800 líneas con reglas duplicadas por prefijo (`ro-header`/`pay-header`, `ro-btn-back`/`pay-btn-back`). Con muchos requerimientos por implementar, estandarizar antes de seguir evita que la migración crezca.
+- **Descartado:** Storybook por ahora (el costo real es extraer los componentes, no el catálogo; queda como opción futura para documentar o para la tesis); un `COMPONENTES.md` como catálogo (se desactualiza, la fuente de verdad es la carpeta); migrar todas las pantallas de una vez; crear `atoms/` y `molecules/` ya (obliga a mover los 7 componentes existentes sin migrar nada).
+- **Fuente:** [autor].
+
 ## Sesión de destilación (aclaraciones del autor)
 
-- Las válvulas de una orden 'Abierta' pasan a 'Reparado' porque, si están para incluirse, ya fueron reparadas. [autor]
+- Las válvulas de una orden en 'Borrador' pasan a 'Reparado' porque, si están para incluirse, ya fueron reparadas. [autor]
 - Las transiciones de estado vigentes son las de `DiccionarioEstado` (los datos no están en el repo). [autor]
 - La hoja del backlog es una lista general; los subrequisitos (27.0, 30.1, 31.1, 32.x, 33.x) surgen de un análisis detallado y no tienen fila. [autor]
 - Los Req. 13 y 14 (historiales) no están implementados aunque la hoja los marca Hecho; el Req. 19 lo está solo en parte. [autor]

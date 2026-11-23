@@ -15,7 +15,7 @@ describe('Módulo de Órdenes de Reparación - Pruebas de Integración', () => {
             await db.execute('TRUNCATE TABLE EstadoOrdenReparacion;');
             await db.execute('SET FOREIGN_KEY_CHECKS = 1;');
            
-            await db.execute("INSERT INTO EstadoOrdenReparacion (id_estado_orden, nombre) VALUES (1, 'Abierta'), (2, 'Cerrada')");
+            await db.execute("INSERT INTO EstadoOrdenReparacion (id_estado_orden, nombre) VALUES (1, 'Borrador'), (2, 'Cerrada')");
             await db.execute("INSERT INTO Cliente (id_cliente, nombre, cuit) VALUES (1, 'Cliente Test', '30-123'), (2, 'Servicios Hidráulicos SRL', '30-222')");
             await db.execute("INSERT INTO Producto (id_producto, id_cliente, estado, modelo) VALUES (10, 1, 1, 2), (11, 1, 6, 3)");
            
@@ -145,7 +145,7 @@ describe('Módulo de Órdenes de Reparación - Pruebas de Integración', () => {
     });
 
     describe('Modificación de Órdenes de Reparación (PUT)', () => {
-        let ordenAbiertaId;
+        let ordenBorradorId;
         let ordenObsId;
 
         beforeAll(async () => {
@@ -155,7 +155,7 @@ describe('Módulo de Órdenes de Reparación - Pruebas de Integración', () => {
                     "INSERT INTO Producto (id_producto, id_cliente, estado, modelo) VALUES (12, 1, 1, 2), (13, 1, 6, 3), (14, 1, 6, 3)"
                 );
 
-                const ordenAbiertaRes = await request(app)
+                const ordenBorradorRes = await request(app)
                     .post('/api/repair-orders')
                     .send({
                         id_cliente: 1,
@@ -163,7 +163,7 @@ describe('Módulo de Órdenes de Reparación - Pruebas de Integración', () => {
                         es_cerrada: false,
                         items: [{ id_producto: 12, precio_final: 500 }]
                     });
-                ordenAbiertaId = ordenAbiertaRes.body.id_orden_reparacion;
+                ordenBorradorId = ordenBorradorRes.body.id_orden_reparacion;
 
                 const ordenObsRes = await request(app)
                     .post('/api/repair-orders')
@@ -189,7 +189,7 @@ describe('Módulo de Órdenes de Reparación - Pruebas de Integración', () => {
 
         it('debe retornar 400 Bad Request si el payload no contiene items', async () => {
             const res = await request(app)
-                .put(`/api/repair-orders/${ordenAbiertaId}`)
+                .put(`/api/repair-orders/${ordenBorradorId}`)
                 .send({ items: [] });
 
             expect(res.statusCode).toBe(400);
@@ -225,7 +225,7 @@ describe('Módulo de Órdenes de Reparación - Pruebas de Integración', () => {
             expect(Number(ordenes[0].importe_total)).toBe(250);
         });
 
-        it('debe actualizar exitosamente una orden Abierta agregando una válvula y modificando el precio de otra', async () => {
+        it('debe actualizar exitosamente una orden en Borrador agregando una válvula y modificando el precio de otra', async () => {
             const payload = {
                 id_cliente: 1,
                 es_cerrada: false,
@@ -236,17 +236,17 @@ describe('Módulo de Órdenes de Reparación - Pruebas de Integración', () => {
             };
 
             const res = await request(app)
-                .put(`/api/repair-orders/${ordenAbiertaId}`)
+                .put(`/api/repair-orders/${ordenBorradorId}`)
                 .send(payload);
 
             expect(res.statusCode).toBe(200);
             expect(res.body.success).toBe(true);
 
-            const [ordenes] = await db.execute('SELECT * FROM OrdenReparacion WHERE id_orden_reparacion = ?', [ordenAbiertaId]);
+            const [ordenes] = await db.execute('SELECT * FROM OrdenReparacion WHERE id_orden_reparacion = ?', [ordenBorradorId]);
             expect(Number(ordenes[0].importe_total)).toBe(1100);
-            expect(ordenes[0].id_estado_orden).toBe(1); // Sigue Abierta
+            expect(ordenes[0].id_estado_orden).toBe(1); // Sigue en Borrador
 
-            const [productos] = await db.execute('SELECT * FROM Producto WHERE id_orden_reparacion = ?', [ordenAbiertaId]);
+            const [productos] = await db.execute('SELECT * FROM Producto WHERE id_orden_reparacion = ?', [ordenBorradorId]);
             expect(productos.length).toBe(2);
 
             const prod12 = productos.find(p => p.id_producto === 12);
@@ -266,7 +266,7 @@ describe('Módulo de Órdenes de Reparación - Pruebas de Integración', () => {
             };
 
             const res = await request(app)
-                .put(`/api/repair-orders/${ordenAbiertaId}`)
+                .put(`/api/repair-orders/${ordenBorradorId}`)
                 .send(payload);
 
             expect(res.statusCode).toBe(200);
@@ -275,7 +275,7 @@ describe('Módulo de Órdenes de Reparación - Pruebas de Integración', () => {
             expect(productos[0].id_orden_reparacion).toBeNull();
             expect(productos[0].estado).toBe(3); // Conserva "Reparado" pese a la desvinculación
 
-            const [ordenes] = await db.execute('SELECT * FROM OrdenReparacion WHERE id_orden_reparacion = ?', [ordenAbiertaId]);
+            const [ordenes] = await db.execute('SELECT * FROM OrdenReparacion WHERE id_orden_reparacion = ?', [ordenBorradorId]);
             expect(Number(ordenes[0].importe_total)).toBe(800);
         });
 
@@ -320,17 +320,17 @@ describe('Módulo de Órdenes de Reparación - Pruebas de Integración', () => {
             };
 
             const res = await request(app)
-                .put(`/api/repair-orders/${ordenAbiertaId}`)
+                .put(`/api/repair-orders/${ordenBorradorId}`)
                 .send(payload);
 
             expect(res.statusCode).toBe(200);
 
-            const [ordenes] = await db.execute('SELECT * FROM OrdenReparacion WHERE id_orden_reparacion = ?', [ordenAbiertaId]);
+            const [ordenes] = await db.execute('SELECT * FROM OrdenReparacion WHERE id_orden_reparacion = ?', [ordenBorradorId]);
             expect(ordenes[0].id_estado_orden).toBe(2); // Cerrada
             expect(ordenes[0].fecha_cierre).not.toBeNull();
 
             const segundoRes = await request(app)
-                .put(`/api/repair-orders/${ordenAbiertaId}`)
+                .put(`/api/repair-orders/${ordenBorradorId}`)
                 .send(payload);
 
             expect(segundoRes.statusCode).toBe(409);

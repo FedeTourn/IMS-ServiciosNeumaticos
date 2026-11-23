@@ -81,7 +81,7 @@ export const updateRepairOrder = async (id, orderData) => {
  * * @param {Object} filters - Criterios opcionales de búsqueda y ordenamiento.
  * @param {string|number} [filters.id_orden_reparacion] - Búsqueda parcial por número de orden.
  * @param {number|string} [filters.id_cliente] - Filtrado exacto por cliente.
- * @param {string} [filters.estado] - Estado de la orden (ej. 'Abierta', 'Cerrada').
+ * @param {string} [filters.estado] - Estado de la orden (ej. 'Borrador', 'Cerrada').
  * @param {string} [filters.sort_by] - Columna por la cual ordenar.
  * @param {string} [filters.sort_order] - Dirección del ordenamiento ('ASC' o 'DESC').
  * @returns {Promise<Array>} Retorna el arreglo de órdenes mapeadas listas para los estados de React.

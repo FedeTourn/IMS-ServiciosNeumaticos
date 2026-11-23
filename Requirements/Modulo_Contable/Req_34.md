@@ -10,7 +10,7 @@ Permitir la consulta cronológica completa de todos los movimientos de un client
 
 * **Model (`AccountMovement.js`):** Consulta sobre la vista `MovimientoCuenta`, proyectando `computa_saldo` y calculando el saldo acumulado vía *window function*, ordenado cronológicamente.
 * **Service (`accountMovements.service.js`):** Procesa el listado cronológico completo y lo estructura en un DTO con la colección de transacciones.
-* **Controller (`accountMovements.controller.js`):** Expone `GET /api/account-movements/:clientId`.
+* **Controller (`accountMovements.controller.js`):** Expone `GET /api/account-movements/:clientId?fecha_desde=&fecha_hasta=` (ambos opcionales; por defecto, el último mes).
 
 ### Frontend
 
@@ -22,7 +22,9 @@ Permitir la consulta cronológica completa de todos los movimientos de un client
 ### Reglas de Negocio Clave
 
 * **Cómputo Selectivo de Balance:** el saldo progresivo solo avanza sobre OR "Cerrada" y Pagos "Aceptado"; el resto se muestra pero no altera la columna de saldo.
-* **Transparencia Operativa:** no debe filtrarse ni ocultarse ningún movimiento preliminar (Borrador, Pendiente de acreditación, Rechazado).
+* **Transparencia Operativa:** dentro del rango consultado, no debe filtrarse ni ocultarse ningún movimiento preliminar (Borrador, Pendiente de acreditación, Rechazado). Las órdenes en "Borrador" se muestran solo a modo de consulta ("lo que se viene"), ubicadas por su fecha de creación.
+* **Rango de fechas con valor por defecto (decisión del autor):** la consulta acepta `fecha_desde` y `fecha_hasta` opcionales. Si no se informan, se usa por defecto el **último mes**, para no leer siempre el historial completo del cliente. La UI permite ampliar o cambiar el rango.
+* **Saldo inicial del rango:** como el rango recorta el historial, el saldo progresivo no puede arrancar en cero. La grilla muestra una fila "Saldo anterior" con el saldo firme acumulado antes de `fecha_desde` (la misma consulta `getFirmBalanceBefore` del Req. 30) y el saldo progresivo arranca desde ese valor. El `SUM(...) OVER (...)` se aplica solo sobre las filas del rango y se le suma el saldo anterior.
 
 ---
 
@@ -71,4 +73,5 @@ SUM(CASE
 ### ⚠️ Gestión de Riesgos y Advertencias de Arquitectura
 
 1. **Riesgo de Confusión de Saldos Proyectados vs. Firmes:** el banner y la diferenciación visual por fila son indispensables para evitar reclamos administrativos por parte de clientes que vean movimientos no confirmados.
-2. **Impacto en el Rendimiento por Window Functions:** verificar que `WHERE id_cliente = ?` se aplique antes de evaluar la función de ventana, para que el cálculo corra solo sobre la partición del cliente consultado.
+2. **Reutilización con el Req. 30 (liquidaciones):** el saldo anterior al rango (`AccountMovement.getFirmBalanceBefore`, definido en `Req_30.md`) lo comparten el Req. 34 y el Req. 30. Conviene implementarlo una sola vez, en el primero de los dos que se construya, y validar el rango (formato y `fecha_desde <= fecha_hasta`, 400) igual que en el Req. 30. Esta decisión **modifica las tareas 1.1, 1.2, 2.1, 4.1 y 5.x de este documento** (parámetros de rango, fila de saldo anterior, selector de fechas en `AccountMovementsGrid.jsx` con el último mes preseleccionado y contrato con `saldo_anterior`); se ajustan al implementar el Req. 34, empezando por la UI.
+3. **Impacto en el Rendimiento por Window Functions:** verificar que `WHERE id_cliente = ?` se aplique antes de evaluar la función de ventana, para que el cálculo corra solo sobre la partición del cliente consultado.

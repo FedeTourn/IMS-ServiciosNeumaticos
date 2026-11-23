@@ -32,7 +32,7 @@ El objetivo central de este requerimiento es resolver la consolidación del esta
 
 
 * **Criterio Determinista de Imputación (`computa_saldo`):**
-* Las órdenes de reparación computan saldo (`computa_saldo = true`) única y estrictamente cuando su estado operativo sea "Cerrada". En cualquier otro estado ("Abierta" o "Borrador"), `computa_saldo = false`.
+* Las órdenes de reparación computan saldo (`computa_saldo = true`) única y estrictamente cuando su estado operativo sea "Cerrada". En cualquier otro estado ("Borrador"), `computa_saldo = false`: la orden se muestra solo a modo de consulta ("lo que se viene") y no genera un movimiento firme.
 
 
 * Los pagos computan saldo (`computa_saldo = true`) única y estrictamente cuando su estado operativo sea "Aceptado". En estados "Borrador", "Pendiente de acreditación" o "Rechazado", `computa_saldo = false`.
@@ -58,7 +58,7 @@ El objetivo central de este requerimiento es resolver la consolidación del esta
 * `id_cliente`
 * `'DEBITO' AS tipo_movimiento`
 * `importe_total AS monto`
-* `fecha_creacion AS fecha_movimiento`
+* `COALESCE(fecha_cierre, fecha_creacion) AS fecha_movimiento` — una orden "Cerrada" se ubica por su fecha de cierre (cuando la deuda es exigible); una orden en "Borrador" no tiene fecha de cierre y, como es solo informativa, se ubica por su fecha de creación
 * `id_orden_reparacion`
 * `NULL AS id_pago`
 * `id_estado_orden AS id_estado`
@@ -79,7 +79,7 @@ El objetivo central de este requerimiento es resolver la consolidación del esta
 
 
 
-* **Tarea 0.2:** Verificar la existencia de índices relacionales en `OrdenReparacion(id_cliente, fecha_creacion, id_estado_orden)` y `Pago(id_cliente, fecha_recepcion, id_estado_pago)` para garantizar que la ejecución del plan de la vista utilice índices compuestos y evite escaneos de tabla completos.
+* **Tarea 0.2:** Verificar la existencia de índices relacionales en `OrdenReparacion(id_cliente, fecha_cierre, fecha_creacion, id_estado_orden)` y `Pago(id_cliente, fecha_recepcion, id_estado_pago)` para garantizar que la ejecución del plan de la vista utilice índices compuestos y evite escaneos de tabla completos.
 
 
 

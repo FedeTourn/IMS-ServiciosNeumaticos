@@ -370,7 +370,7 @@ const CreateRepairOrderPage = () => {
                             className={`w-full sm:w-auto px-6 py-3.5 rounded-xl font-black text-[11px] uppercase tracking-widest text-slate-700 border-2 border-slate-200 transition-all
                                 ${isSaving ? 'opacity-50 cursor-not-allowed' : 'bg-white hover:bg-slate-50 hover:border-slate-300 active:scale-95'}`}
                         >
-                            Guardar Abierta
+                            Guardar Borrador
                         </button>
 
                         <button 

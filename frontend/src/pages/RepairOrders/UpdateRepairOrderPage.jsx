@@ -61,7 +61,7 @@ const UpdateRepairOrderPage = () => {
                 return;
             }
 
-            // Orden Abierta: se completa el catálogo con las válvulas disponibles del cliente
+            // Orden en Borrador: se completa el catálogo con las válvulas disponibles del cliente
             const linkedIds = normalizedLinked.map(p => p.id_producto);
             const clientProducts = orderData.cliente
                 ? await fetchProductsByClient(orderData.cliente.id_cliente)
@@ -218,7 +218,7 @@ const UpdateRepairOrderPage = () => {
                     </div>
                     <div className="ro-header-badges">
                         <span className={`ro-status-badge ${esCerrada ? 'ro-status-badge--closed' : 'ro-status-badge--open'}`}>
-                            {esCerrada ? 'CERRADA' : 'ABIERTA'}
+                            {esCerrada ? 'CERRADA' : 'BORRADOR'}
                         </span>
                         <span className="ro-info-badge ro-info-badge--date">
                             Fecha: {new Date().toLocaleDateString('es-AR')}

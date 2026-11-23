@@ -4,7 +4,7 @@ const { pool: db } = require('../config/db.config');
  * Crea una nueva Orden de Reparación y vincula los productos masivamente en una transacción atómica.
  * @param {Object} orderData - Datos de cabecera de la orden.
  * @param {number} orderData.id_cliente - ID del cliente.
- * @param {number} orderData.id_estado_orden - ID del estado (ej. Abierta o Cerrada).
+ * @param {number} orderData.id_estado_orden - ID del estado (ej. Borrador o Cerrada).
  * @param {string} [orderData.observaciones] - Observaciones generales (opcional).
  * @param {Date|null} [orderData.fecha_cierre] - Fecha de cierre si aplica (opcional).
  * @param {Array} items - Lista de productos a actualizar.
@@ -40,7 +40,7 @@ exports.create = async (orderData, connection) => {
  * @param {Object} updateData - Datos a persistir.
  * @param {number} updateData.importe_total - Importe total recalculado de la orden.
  * @param {string} [updateData.observaciones] - Observaciones generales (opcional).
- * @param {number} updateData.id_estado_orden - Estado destino de la orden (Abierta o Cerrada).
+ * @param {number} updateData.id_estado_orden - Estado destino de la orden (Borrador o Cerrada).
  * @param {Date|null} [updateData.fecha_cierre] - Fecha de cierre si aplica (opcional).
  * @param {Object} connection - Conexión transaccional inyectada por el Service.
  * @returns {Promise<number>} - Cantidad de filas afectadas.

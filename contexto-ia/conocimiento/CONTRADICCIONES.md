@@ -24,7 +24,7 @@ Aquí se listan ambas versiones con su fuente. No se elige ninguna por cuenta pr
 | 2.1 | La vista `MovimientoCuenta` figura en `Req_33.md`, `Req_34.md`, `Req_35.md` y conversaciones, pero no existe en el esquema. [R, C17, M6, SQL] | Pendiente de implementar (Req. 33). |
 | 2.2 | `HistorialEstados.id_historial` no tiene `AUTO_INCREMENT`. [SQL] | Pendiente de agregarlo. |
 | 2.3 | Nombres propuestos en conversaciones (`nombre_tipo`, `id_tipo_producto`, `TransicionEstado`, `precio_acordado`, `ListaPrecio`, `PrecioProducto`, `Parte_Equipo`, `Remito`, `Parte_Repuesto`) frente al esquema (`TipoProducto.nombre`, `id_tipo`, `DiccionarioEstado`, `Producto.precio`, `PrecioPorCategoria`, `Producto`, `OrdenReparacion`). [C01, C02, C11, M1, SQL] | Los nombres del esquema tienen más valor que los propuestos. |
-| 2.4 | Estado de orden 'Entregada': el esquema define solo 'Abierta' y 'Cerrada'; la JSDoc de `repairOrder.service.js` y dos conversaciones lo mencionan. [SQL, repo, C14, C15] | Se incorporará en el futuro, de ser necesario (wishlist). |
+| 2.4 | Estado de orden 'Entregada': el esquema define solo 'Borrador' (antes 'Abierta') y 'Cerrada'; la JSDoc de `repairOrder.service.js` y dos conversaciones lo mencionan. [SQL, repo, C14, C15] | Se incorporará en el futuro, de ser necesario (wishlist). |
 | 2.5 | Dirección del cliente: un único campo `direccion` frente a pantallas con provincia, ciudad, calle y número. [SQL, repo] | Evaluar la forma más correcta de guardarla y consultarla (pendiente). |
 | 2.6 | Estados de producto: conversaciones proponen «Pagada» y «Listo para entrega»; el esquema y CLAUDE.md fijan seis. [C01, C02, CL] | Se conservan los seis; los demás se incorporarían solo si el cliente los pide con el sistema en funcionamiento. |
 | 2.7 | `DiccionarioEstado` y los otros catálogos no traen filas en el repo; no se pueden contrastar las reglas de transición de la conversación de refactor. [C08, repo] | El autor generará un nuevo dump con esa información. |
@@ -49,7 +49,7 @@ Aquí se listan ambas versiones con su fuente. No se elige ninguna por cuenta pr
 
 | # | Punto (ambas versiones) | Resolución |
 |---|---|---|
-| 4.1 | Pantalla de movimientos de cuenta (Req. 34): una conversación dice «mostrar todo» y el texto del requerimiento limita la lista. [C17, C19] | Se limita a pagos 'Borrador' y 'Aceptado' y a órdenes 'Abierta' y 'Cerrada'. La documentación llama «Borrador» a la orden sin cerrar (ver `PENDIENTES.md`). |
+| 4.1 | Pantalla de movimientos de cuenta (Req. 34): una conversación dice «mostrar todo» y el texto del requerimiento limita la lista. [C17, C19] | Se limita a pagos 'Borrador' y 'Aceptado' y a órdenes 'Borrador' y 'Cerrada'. El autor unificó el nombre del estado de la orden sin cerrar a 'Borrador' (D31) y el cambio ya está aplicado en el esquema, el código y los tests. |
 | 4.2 | Dos listas de precios por tipo de cliente frente a cinco categorías. [C01, M1, C06, SQL] | La cantidad de categorías la define el cliente con el sistema en funcionamiento. |
 | 4.3 | Unicidad del cliente: la hoja pide CUIT, apellido y nombre o email; el esquema solo tiene índice único en `cuit`. [B, SQL] | Se definió CUIT; evaluar con el cliente cuál es el índice más correcto. |
 | 4.4 | Liquidaciones: documento fiscal frente a informativo. [C04, C17] | No son un documento fiscal. |

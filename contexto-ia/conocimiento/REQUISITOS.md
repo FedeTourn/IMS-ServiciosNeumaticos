@@ -40,10 +40,10 @@ Los requerimientos viven en `Requirements/` (`BACKLOG.csv` y los `Req_NN.md`); n
 
 ## Órdenes de reparación
 
-- Estados de la orden: 'Abierta' y 'Cerrada'. Una orden 'Cerrada' es final e inmutable; no se anula por ahora. — Req. 25, 28. [M3, C17, SQL]
-- La orden funciona como remito: al crearla, los productos vinculados pasan a 'Reparado' o 'No Reparable' y se fija su precio individual; esto vale también para órdenes 'Abiertas'. — Req. 25. [M3, C16, autor]
+- Estados de la orden: 'Borrador' (antes 'Abierta') y 'Cerrada'. Una orden 'Cerrada' es final e inmutable; no se anula por ahora. — Req. 25, 28. [M3, C17, SQL]
+- La orden funciona como remito: al crearla, los productos vinculados pasan a 'Reparado' o 'No Reparable' y se fija su precio individual; esto vale también para órdenes en 'Borrador'. — Req. 25. [M3, C16, autor]
 - Solo se pueden cargar productos del cliente cuyo estado sea 'Recibido', 'Libre' o 'Reparado'. — Req. 25, 28. [M5, C16]
-- Al desvincular una válvula de una orden abierta conserva su estado 'Reparado' y puede reasignarse a otra orden que no esté cerrada. — Req. 28. [M5, autor]
+- Al desvincular una válvula de una orden en borrador conserva su estado 'Reparado' y puede reasignarse a otra orden que no esté cerrada. — Req. 28. [M5, autor]
 - Pendiente de evaluar: que una válvula quede sin orden o una orden sin válvulas reparadas. — Req. 28. [autor]
 - El importe total lo calcula el servidor, no el frontend. — Req. 25. [C16]
 - El cliente de una orden no se puede cambiar. — Req. 28. [C16]
@@ -65,7 +65,12 @@ Los requerimientos viven en `Requirements/` (`BACKLOG.csv` y los `Req_NN.md`); n
 - Computan saldo las órdenes 'Cerradas' y los pagos 'Aceptados'; los borradores, pendientes y rechazados no. — Req. 29, 33, 33.1. [C17, M6, R]
 - `computa_saldo` no se guarda: se calcula en cada consulta sobre la vista `MovimientoCuenta`. — Req. 33. [C17]
 - El resumen por cliente (Req. 29) es una agregación simple de montos por estado, sin función de ventana. — Req. 29. [autor, R]
-- La pantalla de movimientos por cliente muestra los pagos 'Borrador' y 'Aceptado' y las órdenes 'Abierta' y 'Cerrada', con un banner sobre lo que no computa. — Req. 34. [C19, autor]
+- La pantalla de movimientos por cliente muestra los pagos 'Borrador' y 'Aceptado' y las órdenes 'Borrador' y 'Cerrada', con un banner sobre lo que no computa. — Req. 34. [C19, autor]
+- El movimiento de una orden se ubica por su fecha de cierre, que es cuando el cliente ya puede retirar o ya retiró lo que debe pagar; una orden no tiene fecha de entrega. — Req. 30, 33. [autor]
+- Una orden en 'Borrador' no genera un movimiento firme: se ve en la vista solo a modo de consulta («lo que se viene»), ubicada por su fecha de creación, y no se asienta en el saldo ni en la liquidación. — Req. 30, 33, 34. [autor]
+- La liquidación incluye el saldo inicial del período (saldo firme anterior a la fecha desde) y se emite igual si el período no tiene movimientos, con saldo inicial igual al final. No se guarda ni se numera. — Req. 30. [autor]
+- El banner de la liquidación avisa de los movimientos no firmes del período y resume los anteriores al período que sean accionables (órdenes 'Borrador'; pagos 'Borrador' o 'Pendiente de acreditación'), con detalle desplegable; los pagos 'Rechazado' solo se avisan dentro del período y no se avisa de los posteriores. — Req. 30.2. [autor]
+- El estado de la orden sin cerrar se llama 'Borrador'. — Req. 25, 28, 33. [autor]
 - La liquidación es un PDF equivalente a imprimir la pantalla, solo con lo firme del período; si hay borradores, un banner los lista sin impedir la liquidación. — Req. 30, 30.1, 30.2. [C17, C19]
 - Cerrar una orden muestra un aviso (toast) de que impactó en la cuenta del cliente. — Req. 33.2. [M6]
 - Editar un borrador actualiza la vista de movimientos del cliente sin tocar el saldo firme. — Req. 35. [M6, R]

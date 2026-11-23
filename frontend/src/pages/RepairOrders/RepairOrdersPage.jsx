@@ -147,7 +147,7 @@ const RepairOrdersPage = () => {
                                 className="border border-gray-300 rounded-lg p-2 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                             >
                                 <option value="">Todos los Estados</option>
-                                <option value="Abierta">Abierta</option>
+                                <option value="Borrador">Borrador</option>
                                 <option value="Cerrada">Cerrada</option>
                                 <option value="Entregada">Entregada</option>
                             </select>

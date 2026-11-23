@@ -9,7 +9,7 @@ Términos del dominio y del proyecto. Fuentes: ver `FUENTES.md`.
 | **Producto** | Unidad física recibida para reparar, única por ingreso y por cliente. [C02] |
 | **Comprobante de recepción** | Documento de ingreso de uno o más productos de un cliente; puede llevar foto. Es el «remito» de entrada. [C01, M2] |
 | **Orden de reparación (OR)** | Documento que se entrega al cliente cuando retira sus productos (parecido a un ticket); agrupa los productos reparados de un cliente y su precio. Se la llama «remito» por similitud. [M3, autor] |
-| **Abierta / Cerrada** | Estados de una orden: abierta puede modificarse; cerrada es final e inmutable. [M3, SQL] |
+| **Borrador / Cerrada** | Estados de una orden: borrador (antes 'Abierta') puede modificarse y solo se muestra a modo de consulta en la cuenta; cerrada es final, inmutable y es la única que genera deuda. [M3, SQL, autor] |
 | **Estado de producto** | Recibido, En Reparación, Reparado, Entregado, No Reparable o Libre. [CL] |
 | **Libre** | Válvula propia del taller (no pertenece a un cliente). [C01] |
 | **No Reparable** | Producto que no se puede reparar; el cliente lo retira igual. [M3] |

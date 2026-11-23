@@ -2,7 +2,7 @@
 
 ### Resumen del Requerimiento
 
-El objetivo central es permitir la edición de una orden de reparación previamente registrada. La funcionalidad debe actuar en dos modalidades: si la orden se encuentra "Abierta", el usuario puede gestionar libremente los productos asociados y sus precios; si la orden está "Cerrada", el sistema debe adoptar una postura defensiva, bloqueando cualquier intento de edición para proteger la integridad contable.
+El objetivo central es permitir la edición de una orden de reparación previamente registrada. La funcionalidad debe actuar en dos modalidades: si la orden se encuentra en "Borrador", el usuario puede gestionar libremente los productos asociados y sus precios; si la orden está "Cerrada", el sistema debe adoptar una postura defensiva, bloqueando cualquier intento de edición para proteger la integridad contable.
 
 ### Backend (Capa de Datos, Servicio y Exposición)
 
@@ -21,7 +21,7 @@ El objetivo central es permitir la edición de una orden de reparación previame
 * **Integración API (`repairOrder.service.js`):** Se debe implementar el método `updateRepairOrder(id, data)` para enviar el nuevo estado deseado de la orden hacia el servidor mediante una petición HTTP.
 
 
-* **UI (`UpdateRepairOrder.jsx`):** El componente visual debe ser inteligente y reaccionar al estado de la orden. Si detecta que es una orden "Cerrada", debe deshabilitar toda interacción e informar al usuario mediante un banner visual. Si está "Abierta", debe permitir agregar o quitar válvulas y ajustar precios, armando un paquete de datos final (el estado consolidado) al presionar "Guardar".
+* **UI (`UpdateRepairOrder.jsx`):** El componente visual debe ser inteligente y reaccionar al estado de la orden. Si detecta que es una orden "Cerrada", debe deshabilitar toda interacción e informar al usuario mediante un banner visual. Si está en "Borrador", debe permitir agregar o quitar válvulas y ajustar precios, armando un paquete de datos final (el estado consolidado) al presionar "Guardar".
 
 
 
@@ -41,7 +41,7 @@ WBS:
 1. Capa de Datos (backend/src/models/)
     Tarea 1.1: En RepairOrder.js, implementar el método update(id, updateData, connection). Este método debe ser agnóstico y limitarse a ejecutar el UPDATE sobre la tabla OrdenReparacion (ej. actualizando importe_total, observaciones, id_estado_orden), operando sobre la transacción inyectada.
 
-    Tarea 1.2: En Product.js, implementar un método auxiliar (ej. unlinkFromRepairOrder(id_producto, connection)). Este método es vital para desvincular una válvula de la orden (seteando id_orden_reparacion = NULL) y sin modificar su estado, si el usuario decide quitarla durante la modificación de una orden abierta.
+    Tarea 1.2: En Product.js, implementar un método auxiliar (ej. unlinkFromRepairOrder(id_producto, connection)). Este método es vital para desvincular una válvula de la orden (seteando id_orden_reparacion = NULL) y sin modificar su estado, si el usuario decide quitarla durante la modificación de una orden en borrador.
 
 2. Capa de Lógica de Negocio (backend/src/services/repairOrder.service.js)
     Tarea 2.1: Implementar el método principal updateRepairOrder(id, data).
@@ -61,6 +61,6 @@ WBS:
 
     Tarea 5.1: Modificar la lógica de carga (useEffect). Si la orden está en estado 'Cerrada', el componente debe pasivar todos los inputs interactivos e inyectar un banner visual indicando que es de solo lectura.
 
-    Tarea 5.2: Si la orden es 'Abierta', el componente debe comportarse como el flujo de creación. Se debe cargar la lista de productos disponibles del cliente seleccionado y pre-seleccionar los que ya pertenecen a la orden, permitiendo su modificación.
+    Tarea 5.2: Si la orden es 'Borrador', el componente debe comportarse como el flujo de creación. Se debe cargar la lista de productos disponibles del cliente seleccionado y pre-seleccionar los que ya pertenecen a la orden, permitiendo su modificación.
 
     Tarea 5.3: Reutilizar la lógica de agrupación (Estado Derivado) para la cotización y mapear los datos al mismo formato de payload utilizado en la creación al hacer clic en "Guardar" o "Guardar y Cerrar".

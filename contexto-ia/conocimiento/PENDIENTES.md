@@ -23,13 +23,17 @@ Lo que quedó abierto. Fuentes: ver `FUENTES.md`. Las decisiones que dependen de
 - **Req. 9 (accesos rápidos del dashboard):** figura Descartado en la hoja pero los accesos existen y funcionan, y hoy no cambian según el cliente. Falta decidir si la hoja lo pasa a Hecho. [B, autor]
 - **Error HTTP:** migrar los módulos viejos (auth, user, client, product) de `.status` a `.statusCode`. [repo, C08, autor]
 - **Autenticación del backend:** las rutas no usan un middleware de autenticación ni de roles (hay comentarios «pendiente»); implementarla está pendiente. [repo, autor]
-- **Forma de la respuesta de la API:** normalizar `{ success, message, data }` en todo el sistema (hoy solo payment, receipt y repairOrder). [CL, repo, autor]
+- **Forma de la respuesta de la API:** normalizar `{ success, message, data }` en todo el sistema (hoy solo payment, receipt y parte de repairOrder: la creación y modificación de órdenes y `products-by-client` devuelven el resultado del servicio sin envoltorio, con `id_orden_reparacion` en la raíz; se resuelve con el Req. 33.2). [CL, repo, autor]
 - **Módulo de validación duplicado:** centralizarlo, después de evaluarlo. [C10, autor]
 - **Método de lectura de precios (`findAllActive`):** funciona; evaluar si necesita cambios. [M1, repo, autor]
 - **Pantalla vieja `RegisterReceptionPage.jsx`:** se mantiene por si hace falta; evaluar eliminarla. [repo, autor]
 - **Dirección del cliente:** evaluar la forma más correcta de guardarla y consultarla (hoy un único campo `direccion`, compuesto desde provincia, ciudad, calle y número). [SQL, repo, autor]
 - **Índice único de clientes:** hoy es `cuit`; evaluar con el cliente cuál es el índice más correcto (CUIT, apellido y nombre o email, como pide la hoja). [B, SQL, autor]
-- **Mismo nombre para el estado de las órdenes en la documentación:** `Req_33.md`, `Req_34.md`, `Req_35.md` y la hoja llaman «Borrador» a la orden sin cerrar, pero el esquema usa 'Abierta'; sugerencia: unificar a 'Abierta' para órdenes. [R, SQL, autor (4.1)]
+- **Ajustar el WBS del Req. 34** al rango de fechas con último mes por defecto y fila "Saldo anterior" (D29b): hoy `Req_34.md` lo describe en reglas y advertencias, pero sus tareas 1.1, 1.2, 2.1, 4.1 y 5.x siguen siendo las de «sin filtro de fechas». Se ajustan al implementar el Req. 34. [autor]
+- **Persistir las liquidaciones:** hoy no se guardan (D29). Evaluar una tabla con numeración e historial; el Req. 38 (envío por mail de liquidaciones) queda bloqueado hasta decidirlo. [autor]
+- **Generador de clientes de API (OpenAPI):** evaluar más adelante; requiere un esquema OpenAPI y conviene TypeScript. Mientras tanto se usa `apiClient.js` (D32). [autor]
+- **Migración a componentes comunes:** migrar las 24 pantallas a `components/common/` (tablas, botones, buscadores, selects, modales), unificar los prefijos `ro-`/`pay-`/`receipt-` de `index.css` y, en ese momento, dividir `common/` en `atoms/` y `molecules/`. Se hace por tipo de componente (todas las tablas, luego todos los botones), no por pantalla. [D34, autor]
+- **Storybook:** descartado por ahora; reevaluar después de la migración si se quiere un catálogo visual de los componentes comunes. [D34, autor]
 
 ## Tareas técnicas a aplicar
 
@@ -43,7 +47,9 @@ Lo que quedó abierto. Fuentes: ver `FUENTES.md`. Las decisiones que dependen de
 - **Nuevo dump con datos de catálogos** (`DiccionarioEstado`, `EstadoPago`, `MedioPago`, `EstadoOrdenReparacion`, etc.): los volcados actuales de `database_dumps/` no traen datos; el autor generará uno nuevo y entonces se verificarán las transiciones de estado. [repo, autor]
 - **Corregir un comentario obsoleto** de `payment.service.js`: dice que los pagos no pueden eliminarse, pero los pagos en 'Borrador' sí se eliminan. [repo, autor]
 - **Reemplazar los IDs de estado fijos** (`ESTADO_PRODUCTO_REPARADO = 3`, `id_estado_orden = 1/2`) por consulta o constantes semánticas. [repo, M6, autor]
-- **Crear la vista `MovimientoCuenta`** (Req. 33): sigue pendiente de implementar. [R, autor]
+- **Crear la vista `MovimientoCuenta`** (Req. 33): sigue pendiente de implementar. Para las órdenes, `fecha_movimiento` es `COALESCE(fecha_cierre, fecha_creacion)` (D30) y los índices deben contemplar `fecha_cierre`. [R, autor]
+- **Migrar los servicios del frontend a `apiClient.js`** (D32): empezar por `repairOrder.service.js` con el Req. 33.2, después `payment`, `receipt`, `client`, `product`, `price` y `auth`; revisar qué páginas dependen de que algunos servicios devuelvan el cuerpo completo. [repo, autor]
+- **Actualizar `CLAUDE.md`:** la sección *Implementation order* debe pasar de «service first» a UI primero (D33). [autor]
 
 ## Wishlist (fuera del alcance del PFC o sin decidir)
 

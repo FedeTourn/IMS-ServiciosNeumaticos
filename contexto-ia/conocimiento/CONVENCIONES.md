@@ -25,7 +25,7 @@ Fuentes: ver `FUENTES.md`. [repo] indica verificado en el código.
 - Mass assignment: el controlador desestructura solo los campos autorizados, nunca pasa `req.body` entero. [M2]
 - Orden dentro de un archivo: primero lo público y principal, después lo privado y auxiliar. [CL]
 - Linter: ESLint en backend y frontend (`npm run lint` en el raíz ejecuta ambos). [repo]
-- Frontend: servicios con `fetch` y `API_BASE_URL`; estilos como clases semánticas en `index.css` (meta: unificar todo el software); estilo sobrio, sin emojis. [CL, autor]
+- Frontend: servicios con `fetch` y `API_BASE_URL`; estilos como clases semánticas en `index.css` sin prefijos por página; los elementos de UI salen de `components/common/` (ver D34); estilo sobrio, sin emojis. [CL, autor]
 - Se construye de afuera hacia adentro (UI y mockup primero) y, por capa, de arriba hacia abajo (servicio primero). [CL]
 
 ## API

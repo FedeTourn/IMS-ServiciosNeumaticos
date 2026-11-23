@@ -33,7 +33,7 @@ Rutas registradas en `app.js`: `/api/auth`, `/api/clients`, `/api/products`, `/a
 
 ## Flujo principal de negocio
 
-Cliente → `ComprobanteRecepcion` (recepción de válvulas, con foto opcional) → `Producto` (Recibido) → `OrdenReparacion` (Abierta o Cerrada; al crearla los productos pasan a 'Reparado' y se fija su precio) → pagos y cuenta del cliente. [M2, M3, C13, C16]
+Cliente → `ComprobanteRecepcion` (recepción de válvulas, con foto opcional) → `Producto` (Recibido) → `OrdenReparacion` (Borrador o Cerrada; al crearla los productos pasan a 'Reparado' y se fija su precio) → pagos y cuenta del cliente. [M2, M3, C13, C16]
 
 Estados de producto (seis): Recibido, En Reparación, Reparado, Entregado, No Reparable y Libre. Las transiciones permitidas están en `DiccionarioEstado`. [CL, C08]
 
@@ -43,7 +43,7 @@ React con Create React App, React Router, TailwindCSS y estilos en `index.css`. 
 
 - `pages/<Dominio>/`: Clients, Configuration, Inicio, Login, Payments, Products, Receipts, RepairOrders.
 - `services/*.service.js`: `fetch` con `API_BASE_URL` (`process.env.REACT_APP_API_URL` o `http://localhost:3001/api`). [repo]
-- `components/`: `Layout`, `Sidebar` y componentes comunes (`StatusBadge`, `ConfirmationModal`, `BankSelector`, etc.).
+- `components/`: `Layout`, `Sidebar` y `common/` (componentes compartidos: hoy `StatusBadge`, `ConfirmationModal`, `BankSelector`, etc.; la convención de atoms y molecules está en D34).
 - `contexts/AuthContext.js`: sesión del usuario.
 - Todas las rutas (salvo `/login`) están en `App.js` bajo `PrivateRoute`. [CL, repo]
 - Es una SPA con enrutamiento del lado del cliente. [CL]

@@ -659,7 +659,7 @@ body {
   }
 
   .ro-page--no-print::before {
-    content: "Esta Orden de Reparación se encuentra ABIERTA y no puede imprimirse hasta ser cerrada.";
+    content: "Esta Orden de Reparación se encuentra en BORRADOR y no puede imprimirse hasta ser cerrada.";
     display: block;
     padding: 60px 20px;
     text-align: center;
