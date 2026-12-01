@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fetchClients } from '../../services/client.service';
+import Button from '../../components/common/Button';
 
 const SEARCH_FIELDS = [
     { value: 'todos', label: 'Todos los campos' },
@@ -122,13 +123,18 @@ const ClientsPage = () => {
                                                 ? client.telefonos.map(t => `${t.numero}`).join(' / ') 
                                                 : '—'}
                                         </td>
-                                        <td className="px-6 py-4 text-center">
-                                            <button 
-                                                onClick={() => navigate(`/modificar-cliente/${client.id_cliente}`)}
-                                                className="px-3 py-1.5 text-xs font-bold text-emerald-600 hover:text-white hover:bg-emerald-600 border border-emerald-600 rounded-md transition-all"
-                                            >
-                                                Editar
-                                            </button>
+                                        <td className="px-6 py-4">
+                                            <div className="flex items-center justify-center gap-2">
+                                                <button
+                                                    onClick={() => navigate(`/modificar-cliente/${client.id_cliente}`)}
+                                                    className="px-3 py-1.5 text-xs font-bold text-emerald-600 hover:text-white hover:bg-emerald-600 border border-emerald-600 rounded-md transition-all"
+                                                >
+                                                    Editar
+                                                </button>
+                                                <Button variant="secondary" size="sm" onClick={() => navigate(`/estados-cuenta/${client.id_cliente}`)}>
+                                                    Cuenta
+                                                </Button>
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}

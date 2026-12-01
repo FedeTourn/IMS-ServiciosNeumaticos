@@ -5,7 +5,9 @@ import { useAuth } from './contexts/AuthContext';
 // Paginas
 import InicioPage from './pages/Inicio/InicioPage';
 import LoginPage from './pages/Login/LoginPage';
-import ConstructionPage from './pages/ConstructionPage';
+// import ConstructionPage from './pages/ConstructionPage';
+import AccountStatementsPage from './pages/AccountStatements/AccountStatementsPage';
+import AccountStatementPage from './pages/AccountStatements/AccountStatementPage';
 import Layout from './components/Layout/Layout';
 
 // Rutas de Configuracion
@@ -114,7 +116,9 @@ function App() {
                     <Route path="/pagos" element={<PaymentsPage />} />
                     <Route path="/pagos/:id_pago" element={<UpdatePaymentPage />} />
 
-                    <Route path="/estados-cuenta" element={<ConstructionPage />} />
+                    {/*-- ESTADOS DE CUENTA --*/}
+                    <Route path="/estados-cuenta" element={<AccountStatementsPage />} />
+                    <Route path="/estados-cuenta/:id_cliente" element={<AccountStatementPage />} />
 
                     <Route path="*" element={<Navigate to="/Inicio" replace />} />
                   </Routes>
