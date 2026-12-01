@@ -1,5 +1,7 @@
 **Requerimiento 33: Creación movimiento de cuenta**
 
+**Estado de implementación:** implementado y probado. Vista `MovimientoCuenta` creada en las bases de desarrollo y de test e incluida en `migracion_taller.sql`, modelo `AccountMovement.findByClientAndDateRange` y servicio `AccountMovementService.getMovementsByClient`, con pruebas unitarias (`accountMovement.service.test.js`) y contra la base de test (`accountMovement.db.test.js`). Los subrequerimientos 33.1, 33.2 y 33.3 se tratan por separado.
+
 ### Resumen del Requerimiento
 
 El objetivo central de este requerimiento es resolver la consolidación del estado de cuenta de los clientes mediante una estrategia de derivación lógica en tiempo real, prescindiendo por completo de una tabla física persistida para evitar redundancias, desincronizaciones y anomalías contables. El sistema debe unificar las dos fuentes de imputación financiera (débitos provenientes de órdenes de reparación y créditos derivados de cobros de pagos) mediante una vista relacional SQL (`MovimientoCuenta`). Esta vista discrimina mediante la columna calculada `computa_saldo` qué transacciones inciden formalmente sobre el pasivo/activo del cliente (órdenes en estado "Cerrada" y pagos en estado "Aceptado") y cuáles constituyen movimientos preliminares o informativos (estados "Borrador", "Pendiente de acreditación" o "Rechazado").
@@ -48,7 +50,24 @@ El objetivo central de este requerimiento es resolver la consolidación del esta
 
 ### Desglose Atómico de Tareas (WBS) por Componente Arquitectónico
 
-#### 0. Base de Datos
+#### 0. Base de Datos (hecha)
+
+> **Implementado (decisiones del autor):** el DDL final difiere del borrador de esta tarea en tres puntos. (1) `computa_saldo` se resuelve por nombre de estado con un join a `EstadoOrdenReparacion` y `EstadoPago` (`e.nombre = 'Cerrada'` / `e.nombre = 'Aceptado'`), sin IDs fijos, y la vista expone además `estado` (el nombre). (2) `monto` de las órdenes es `COALESCE(importe_total, 0)`, porque `importe_total` admite `NULL`. (3) La vista se crea con `CREATE OR REPLACE VIEW` para poder reaplicarla. El DDL vigente es:
+>
+> ```sql
+> CREATE OR REPLACE VIEW MovimientoCuenta AS
+> SELECT CONCAT('OR-', o.id_orden_reparacion) AS id_movimiento_origen, o.id_cliente, 'DEBITO' AS tipo_movimiento,
+>        COALESCE(o.importe_total, 0) AS monto, COALESCE(o.fecha_cierre, o.fecha_creacion) AS fecha_movimiento,
+>        o.id_orden_reparacion, NULL AS id_pago, o.id_estado_orden AS id_estado, e.nombre AS estado,
+>        (e.nombre = 'Cerrada') AS computa_saldo
+> FROM OrdenReparacion o JOIN EstadoOrdenReparacion e ON e.id_estado_orden = o.id_estado_orden
+> UNION ALL
+> SELECT CONCAT('PAG-', p.id_pago), p.id_cliente, 'CREDITO', p.monto, p.fecha_recepcion,
+>        NULL, p.id_pago, p.id_estado_pago, e.nombre, (e.nombre = 'Aceptado')
+> FROM Pago p JOIN EstadoPago e ON e.id_estado_pago = p.id_estado_pago;
+> ```
+>
+> Como `fecha_cierre`/`fecha_creacion` son `timestamp` y `fecha_recepcion` es `date`, la columna `fecha_movimiento` resulta de fecha y hora (los pagos quedan a las 00:00).
 
 * **Tarea 0.1:** Redactar y ejecutar el script DDL de creación de la vista relacional `MovimientoCuenta` en MySQL aplicando `UNION ALL` entre `OrdenReparacion` y `Pago`, respetando la directriz de nombres en PascalCase para vistas y snake_case para columnas:
 
@@ -79,11 +98,13 @@ El objetivo central de este requerimiento es resolver la consolidación del esta
 
 
 
-* **Tarea 0.2:** Verificar la existencia de índices relacionales en `OrdenReparacion(id_cliente, fecha_cierre, fecha_creacion, id_estado_orden)` y `Pago(id_cliente, fecha_recepcion, id_estado_pago)` para garantizar que la ejecución del plan de la vista utilice índices compuestos y evite escaneos de tabla completos.
+* **Tarea 0.2:** Verificar la existencia de índices relacionales en `OrdenReparacion(id_cliente, fecha_cierre, fecha_creacion, id_estado_orden)` y `Pago(id_cliente, fecha_recepcion, id_estado_pago)` para garantizar que la ejecución del plan de la vista utilice índices compuestos y evite escaneos de tabla completos. **Resultado (decisión del autor):** ya existen índices simples sobre `id_cliente` en ambas tablas (claves foráneas `fk_orden_cliente` y `fk_pago_cliente`); para el volumen de un taller no se crean índices compuestos.
 
 
 
-#### 1. Capa de Datos (`backend/src/models/AccountMovement.js`)
+#### 1. Capa de Datos (`backend/src/models/AccountMovement.js`) (hecha)
+
+> **Implementado:** `findByClientAndDateRange(clientId, { fecha_desde, fecha_hasta_exclusiva })` filtra primero por `id_cliente`, aplica `fecha_movimiento >= fecha_desde` y `fecha_movimiento < fecha_hasta_exclusiva` (el día siguiente a `fecha_hasta`, calculado por el servicio), y ordena en forma **ascendente** (no descendente como dice la tarea 1.3), porque el saldo progresivo del Req. 34 necesita la cronología directa; el desempate es por tipo de movimiento y número de comprobante. Devuelve `fecha_movimiento` como texto `YYYY-MM-DD` y agrega `detalle` para los pagos (banco y número si el medio es diferido, nombre del medio en los demás casos; `NULL` en las órdenes) mediante `LEFT JOIN` a `Pago`, `MedioPago` y `Banco`.
 
 * **Tarea 1.1:** Crear el archivo de persistencia `AccountMovement.js` configurado sobre el pool de base de datos `{ pool: db }`.
 
@@ -95,7 +116,9 @@ El objetivo central de este requerimiento es resolver la consolidación del esta
 
 
 
-#### 2. Capa de Lógica de Negocio (`backend/src/services/accountMovement.service.js`)
+#### 2. Capa de Lógica de Negocio (`backend/src/services/accountMovement.service.js`) (hecha)
+
+> **Implementado:** `AccountMovementService.getMovementsByClient(clientId, { fecha_desde, fecha_hasta })`. Ambas fechas son opcionales; se valida formato `YYYY-MM-DD` y existencia en el calendario (`2026-13-40` y `2026-02-30` dan 400), y `fecha_desde <= fecha_hasta` (400). El rango es inclusivo en los dos extremos: `fecha_hasta` se convierte en el día siguiente como límite exclusivo, resolviendo cambios de mes y de año. Un cliente inexistente da 404; un cliente inactivo sigue siendo consultable (igual que en el Req. 29). Se normalizan `monto` (número) y `computa_saldo` (booleano).
 
 * **Tarea 2.1:** Crear `accountMovement.service.js` e implementar la función `getMovementsByClient(id_cliente, queryFilters)`.
 

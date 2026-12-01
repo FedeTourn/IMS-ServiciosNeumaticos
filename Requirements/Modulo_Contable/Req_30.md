@@ -15,7 +15,7 @@ En esta iteración la liquidación **no se persiste**: se calcula y se muestra e
 
 ### Backend
 
-* **Controller (`settlement.controller.js`):** expone `GET /api/account-statements/:clientId/settlement?fecha_desde=YYYY-MM-DD&fecha_hasta=YYYY-MM-DD`.
+* **Controller (`settlement.controller.js`):** expone `GET /api/accounts/:clientId/settlement?fecha_desde=YYYY-MM-DD&fecha_hasta=YYYY-MM-DD`.
 * **Service (`settlement.service.js`):** valida cliente y rango, arma el saldo inicial, calcula el saldo progresivo fila por fila y devuelve el DTO de la liquidación con el listado de movimientos excluidos para el banner.
 * **Model (`AccountMovement.js`, ya definido en el Req. 33):** se agregan consultas sobre la vista `MovimientoCuenta` para (a) el saldo firme acumulado anterior a una fecha, (b) los movimientos firmes dentro de un rango y (c) todos los movimientos no firmes del cliente, que el servicio clasifica para el banner.
 
@@ -74,7 +74,7 @@ En esta iteración la liquidación **no se persiste**: se calcula y se muestra e
 #### 3. Capa de Exposición (`backend`)
 * **Tarea 3.1:** `settlement.controller.js`, método `handleGetSettlement(req, res)`: lee `clientId` y los query params, llama al servicio y responde `{ success, message, data }`.
 * **Tarea 3.2:** `try/catch` con códigos semánticos (`200`, `400`, `404`, `500`).
-* **Tarea 3.3:** declarar `GET /api/account-statements/:clientId/settlement` en `settlement.routes.js` (o en el router de `account-statements` si el Req. 29 ya lo creó).
+* **Tarea 3.3:** declarar `GET /api/accounts/:clientId/settlement` en `settlement.routes.js` (o en el router de `accounts` si el Req. 29 ya lo creó).
 * **Tarea 3.4:** registrar el router en `app.js`.
 
 #### 4. Capa de Lógica de Negocio (`backend/src/services/settlement.service.js`)
@@ -122,7 +122,7 @@ Siguiendo las dos modalidades de prueba establecidas en `backend/__tests__/` (pr
   * `getSettlement` no debe incluir ningún movimiento no firme dentro de `movimientos` ni sumarlo a los totales.
 
 * **`settlement.controller.test.js` (integración REST con `supertest`, mockeando `SettlementService`):**
-  * `GET /api/account-statements/:clientId/settlement` debe responder `200` con la estructura `{ success, message, data }` y pasar `clientId`, `fecha_desde` y `fecha_hasta` al servicio.
+  * `GET /api/accounts/:clientId/settlement` debe responder `200` con la estructura `{ success, message, data }` y pasar `clientId`, `fecha_desde` y `fecha_hasta` al servicio.
   * Debe mapear al código HTTP el `statusCode` de los errores de negocio del servicio (`400` y `404`) y responder `500` ante un error inesperado.
 
 * **`settlement.api.test.js` (integración end-to-end contra `DB_NAME_TEST`, sin mocks; siembra un cliente, órdenes "Cerrada" y "Borrador", y pagos "Aceptado", "Borrador", "Pendiente de acreditación" y "Rechazado" con fechas dentro, antes y después del período):**
@@ -134,7 +134,7 @@ Siguiendo las dos modalidades de prueba establecidas en `backend/__tests__/` (pr
   * Debe informar en `movimientos_excluidos.anteriores` una orden en "Borrador" creada antes del período y no incluirla en `movimientos` ni en el saldo.
   * Debe retornar `200` con `saldo_final` igual a `saldo_inicial` para un cliente con historial previo y sin movimientos en el período.
   * Debe retornar `200` con saldos en cero y listas vacías para un cliente sin ningún movimiento.
-  * Cuando exista el Req. 29: con `fecha_hasta` igual a hoy, `saldo_final` debe coincidir con `saldo_firme_actual` de `GET /api/account-statements/:clientId/summary`.
+  * Cuando exista el Req. 29: con `fecha_hasta` igual a hoy, `saldo_final` debe coincidir con `saldo_firme_actual` de `GET /api/accounts/:clientId/summary`.
 
 * **Cobertura diferida:** la UI no tiene pruebas automatizadas en el proyecto. Se verifican manualmente la validación del rango en `SettlementPreview.jsx`, el desplegable del banner de "anteriores" y que, al imprimir, el banner (30.3), el selector de fechas y los botones queden ocultos.
 

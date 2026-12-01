@@ -8,7 +8,8 @@ Lo que quedó abierto. Fuentes: ver `FUENTES.md`. Las decisiones que dependen de
 
 ## Requerimientos por implementar (Hecho=FALSE y no Descartados)
 
-- **Cuenta corriente:** Req. 29 (resumen por cliente), 30 (liquidaciones, con 30.1 y 30.2), 33 (vista `MovimientoCuenta`, con 33.1-33.3), 34 y 35. La ruta `/estados-cuenta` muestra una pantalla en construcción. Orden sugerido: 33, 29, 34, 35 y al final las liquidaciones. [B, C19, repo]
+- **Cuenta corriente:** Req. 30 (liquidaciones, con 30.1 y 30.2), 33.1-33.3, 34 y 35. El Req. 33 (vista `MovimientoCuenta`, modelo `AccountMovement` y servicio `accountMovement.service`) está implementado y probado (D37). El Req. 34 tiene hecha la UI con datos de ejemplo; falta el cliente de la API y el backend (depende de `getFirmBalanceBefore` del 30). El Req. 29 (resumen por cliente) está implementado y probado salvo la extensión a todos los clientes; la ruta `/estados-cuenta/:id_cliente` muestra el resumen y `/estados-cuenta` un banner que remite al listado de clientes (D35). Orden sugerido: 33, 29, 34, 35 y al final las liquidaciones. [B, C19, repo]
+- **Consulta de estados de cuenta de todos los clientes (extensión del Req. 29):** tarjetas con los totales de todos los clientes y tabla que muestre cómo impacta cada cliente en el saldo, con el mismo formato que los Req. 29 y 34. No es necesaria por ahora; mientras tanto se accede por el botón «Cuenta» del listado de clientes y un banner en `/estados-cuenta` (D35). Requiere una consulta agregada por cliente que hoy no existe y definir filtros y orden. [D35, autor]
 - **Notificaciones por email:** Req. 36, 37 y 38. [B, C01]
 - **Repuestos:** Req. 39-46; incluirlos en la orden de reparación se difiere hasta ese módulo. [B, M3]
 - **Historiales (la hoja los marca Hecho por error):** el autor confirmó que no se implementaron. Req. 13 (historial de modificaciones de válvulas) y Req. 14 (registro de cada cambio de estado en `HistorialEstados`) están sin hacer; el Req. 19 (historial de cambios de clientes) está hecho solo en parte (`ultima_modificacion`). [B, repo, autor]
@@ -47,7 +48,6 @@ Lo que quedó abierto. Fuentes: ver `FUENTES.md`. Las decisiones que dependen de
 - **Nuevo dump con datos de catálogos** (`DiccionarioEstado`, `EstadoPago`, `MedioPago`, `EstadoOrdenReparacion`, etc.): los volcados actuales de `database_dumps/` no traen datos; el autor generará uno nuevo y entonces se verificarán las transiciones de estado. [repo, autor]
 - **Corregir un comentario obsoleto** de `payment.service.js`: dice que los pagos no pueden eliminarse, pero los pagos en 'Borrador' sí se eliminan. [repo, autor]
 - **Reemplazar los IDs de estado fijos** (`ESTADO_PRODUCTO_REPARADO = 3`, `id_estado_orden = 1/2`) por consulta o constantes semánticas. [repo, M6, autor]
-- **Crear la vista `MovimientoCuenta`** (Req. 33): sigue pendiente de implementar. Para las órdenes, `fecha_movimiento` es `COALESCE(fecha_cierre, fecha_creacion)` (D30) y los índices deben contemplar `fecha_cierre`. [R, autor]
 - **Migrar los servicios del frontend a `apiClient.js`** (D32): empezar por `repairOrder.service.js` con el Req. 33.2, después `payment`, `receipt`, `client`, `product`, `price` y `auth`; revisar qué páginas dependen de que algunos servicios devuelvan el cuerpo completo. [repo, autor]
 - **Actualizar `CLAUDE.md`:** la sección *Implementation order* debe pasar de «service first» a UI primero (D33). [autor]
 

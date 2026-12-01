@@ -164,7 +164,7 @@ Lista cronológica de lo que el autor confirmó u ordenó. Cada decisión lleva 
 - **Fuente:** [autor]. Aplicado en la fila de `EstadoOrdenReparacion`, el frontend, los comentarios del backend y los tests.
 
 ### D32. Cliente HTTP compartido en el frontend
-- **Decisión:** se crea `frontend/src/services/apiClient.js` (auth, JSON, normalización de errores con `statusCode`, desempaquetado de `{ success, message, data }`, armado de query sin valores vacíos). Se estrena con el Req. 33.2 migrando `repairOrder.service.js`; los servicios nuevos lo usan desde el inicio y los viejos se migran de a uno. Nombre de las funciones: `apiXxx`. Por defecto devuelve `data.data`; debe ofrecer una opción para devolver el cuerpo completo cuando la UI necesite `message` u otros campos de la raíz (ver advertencia 3 de `Req_33_2.md`).
+- **Decisión:** se crea `frontend/src/services/apiClient.js` (auth, JSON, normalización de errores con `statusCode`, desempaquetado de `{ success, message, data }`, armado de query sin valores vacíos). Se estrenó con el Req. 29 (`accountSummary.service.js`), antes que el Req. 33.2, y por ahora solo expone `apiGet`; los demás métodos (POST, PUT, DELETE) se agregan cuando un servicio los necesite primero, probablemente en el Req. 33.2 al migrar `repairOrder.service.js`. Los servicios nuevos lo usan desde el inicio y los viejos se migran de a uno. Nombre de las funciones: `apiXxx`. Por defecto devuelve `data.data`; debe ofrecer una opción para devolver el cuerpo completo cuando la UI necesite `message` u otros campos de la raíz (ver advertencia 3 de `Req_33_2.md`).
 - **Descartado por ahora:** generador de clientes a partir de OpenAPI (no hay TypeScript ni esquema; queda como mejora futura).
 - **Fuente:** [autor].
 
@@ -177,6 +177,23 @@ Lista cronológica de lo que el autor confirmó u ordenó. Cada decisión lleva 
 - **Decisión:** todo elemento de UI (botón, tabla, select, buscador, modal, etc.) se arma con componentes compartidos de `frontend/src/components/common/`. Al implementar un requerimiento, si el elemento no existe se crea primero en `common/` con las variantes necesarias y después se usa en la pantalla; si existe pero falta una variante, se agrega al mismo componente. Los estilos van como clases semánticas en `index.css` sin prefijos por página (`ro-`, `pay-`). Un requerimiento no migra pantallas existentes como efecto colateral; la migración se pide aparte. `common/` queda plano por ahora; la división en `atoms/` y `molecules/` se hace durante la migración. La regla quedó en `CLAUDE.md` para que rija en todas las sesiones.
 - **Motivo:** hay 14 archivos con `<table>` con estilos distintos (Tailwind inline en `ClientsPage`, `pay-list-table`, `ro-table`) y `index.css` tiene 800 líneas con reglas duplicadas por prefijo (`ro-header`/`pay-header`, `ro-btn-back`/`pay-btn-back`). Con muchos requerimientos por implementar, estandarizar antes de seguir evita que la migración crezca.
 - **Descartado:** Storybook por ahora (el costo real es extraer los componentes, no el catálogo; queda como opción futura para documentar o para la tesis); un `COMPONENTES.md` como catálogo (se desactualiza, la fuente de verdad es la carpeta); migrar todas las pantallas de una vez; crear `atoms/` y `molecules/` ya (obliga a mover los 7 componentes existentes sin migrar nada).
+- **Fuente:** [autor].
+
+### D35. Acceso al estado de cuenta desde el listado de clientes
+- **Decisión:** el estado de cuenta de un cliente (Req. 29) se abre desde un botón «Cuenta» en la columna Acciones del listado de clientes, que navega a `/estados-cuenta/:id_cliente`. La ruta `/estados-cuenta` (Sidebar) deja de ser una pantalla en construcción y muestra un banner informativo que remite al listado de clientes. La consulta de todos los clientes (tarjetas de totales y tabla con el impacto de cada cliente en el saldo, con el mismo formato visual que los Req. 29 y 34) se implementará después, como extensión del Req. 29.
+- **Motivo:** los Req. 29 y 34 se definen siempre sobre un cliente y ningún documento especifica una pantalla general; el botón y el banner resuelven el acceso sin sumar alcance.
+- **Implementación de la UI:** el estado de cuenta de un cliente (`AccountStatementPage`) se arma con los componentes comunes nuevos `SummaryCard` y `PageHeader`, y la variante `error` de `Message`; el banner de `/estados-cuenta` usa `Message` y el botón «Cuenta» usa `Button`.
+- **Descartado por ahora:** listado general de saldos de todos los clientes (queda pendiente, no descartado); selector de cliente dentro de `/estados-cuenta`.
+- **Fuente:** [autor].
+
+### D36. Prefijo de rutas contables
+- **Decisión:** las rutas de cuenta corriente cuelgan de `/api/accounts/:clientId/{summary,movements,settlement}` (Req. 29, 34 y 30). El Req. 29 se renombró desde `/api/account-statements/:clientId/summary`. La convención general de rutas del backend queda para revisar más adelante.
+- **Descartado:** `/api/account-statements/...` (largo) y `/api/account-movements/:clientId` (inconsistente con las demás rutas contables); un recurso plano con filtro por query (`?id_cliente=`), que no encaja con el resumen ni con la liquidación; reestructurar ahora las rutas existentes (tienen frontend y tests que las usan).
+- **Fuente:** [autor].
+
+### D37. Vista `MovimientoCuenta` y su lectura
+- **Decisión:** la vista resuelve `computa_saldo` por nombre de estado (join con `EstadoOrdenReparacion` y `EstadoPago`: 'Cerrada' y 'Aceptado') y expone también `estado` (el nombre); el importe nulo de una orden cuenta como 0 (`COALESCE(importe_total, 0)`). La vista queda solo para el cálculo contable: el `detalle` del pago (banco y número para medios diferidos, nombre del medio para los demás) lo arma el modelo `AccountMovement` con `LEFT JOIN` a `Pago`, `MedioPago` y `Banco`. Los movimientos se leen en orden ascendente (lo necesita el saldo progresivo del Req. 34). El rango es inclusivo: `fecha_hasta` se pasa al modelo como el día siguiente, con límite exclusivo, porque `fecha_movimiento` mezcla fechas con hora (órdenes) y sin hora (pagos).
+- **Descartado:** IDs de estado fijos en la vista; `detalle` dentro de la vista; orden descendente (borrador del Req. 33); índices compuestos (ya hay índices sobre `id_cliente` y el volumen de un taller no los justifica).
 - **Fuente:** [autor].
 
 ## Sesión de destilación (aclaraciones del autor)

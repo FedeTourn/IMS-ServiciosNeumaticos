@@ -28,7 +28,7 @@ Rutas registradas en `app.js`: `/api/auth`, `/api/clients`, `/api/products`, `/a
 | Precios por categoría | `price`, `PriceCategory` | Implementado [B] |
 | Órdenes de reparación | `repairOrder`, `RepairOrder` | Implementado [B] |
 | Pagos | `payment`, `Payment` | Implementado [B] |
-| Estados de cuenta y liquidaciones | (no existe) | Pendiente: Req. 29, 30, 33, 34, 35 [B]; la ruta `/estados-cuenta` muestra `ConstructionPage` [repo] |
+| Estados de cuenta y liquidaciones | `accountSummary` (ruta, controlador, servicio y modelo `AccountSummary`; `GET /api/accounts/:clientId/summary`); `accountMovement.service` y modelo `AccountMovement` sobre la vista `MovimientoCuenta` (sin endpoint propio) | Req. 29 y 33 implementados. Pendiente: Req. 30, 34 (backend), 35 [B]; `/estados-cuenta/:id_cliente` muestra el resumen y `/estados-cuenta` un banner (D35) [repo] |
 | Repuestos, productos nuevos, proveedores, notificaciones, importaciones | (no existe) | Req. 36-59: sin implementar o Descartados [B]; `ConfigurationPage` tiene un botón «Gestionar Proveedores» sin acción [repo] |
 
 ## Flujo principal de negocio
@@ -58,7 +58,7 @@ Tablas en PascalCase y columnas en snake_case. [SQL]
 - **Operación:** `ComprobanteRecepcion`, `Producto` (modelo, estado, cliente, comprobante, orden y `precio`), `OrdenReparacion` (`importe_total`, `fecha_cierre`), `EstadoOrdenReparacion`.
 - **Precios:** `PrecioPorCategoria` (columna virtual `vigente` con índice único por modelo y categoría).
 - **Pagos:** `Pago` (cliente, estado, medio, `monto`, `fecha_recepcion`, banco opcional y `fecha_vencimiento`), `EstadoPago`, `MedioPago` (con `es_diferido`), `Banco`.
-- **Falta en el esquema:** la vista `MovimientoCuenta` (descrita en `Requirements/Modulo_Contable/`). [SQL, R]
+- **Vista `MovimientoCuenta`:** une `OrdenReparacion` (débitos) y `Pago` (créditos) con `computa_saldo` resuelto por nombre de estado; incluida en `migracion_taller.sql` (dump del 30/11/2026) (Req. 33, D37). [SQL]
 - Los volcados de `database_dumps/` no traen datos de catálogos, por lo que no se pueden confirmar las filas de `DiccionarioEstado`, `EstadoPago`, etc. [repo]
 
 ## Despliegue

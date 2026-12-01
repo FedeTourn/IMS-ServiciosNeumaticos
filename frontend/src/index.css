@@ -646,6 +646,150 @@ body {
   .bank-modal-btn-create--disabled {
     @apply bg-gray-300 hover:bg-gray-300 shadow-none cursor-not-allowed active:scale-100;
   }
+
+  /* Componentes comunes (components/common): Button y Message */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-bold rounded-lg transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+  .btn--sm {
+    @apply px-3 py-1.5 text-xs rounded-md;
+  }
+  .btn--primary {
+    @apply bg-emerald-600 text-white shadow-md hover:bg-emerald-700;
+  }
+  .btn--secondary {
+    @apply text-emerald-600 border border-emerald-600 hover:text-white hover:bg-emerald-600;
+  }
+  .message {
+    @apply p-4 rounded-xl text-sm leading-relaxed;
+  }
+  .message--info {
+    @apply bg-blue-50 border border-blue-100 text-blue-700;
+  }
+  .message--error {
+    @apply bg-red-50 border border-red-100 text-red-700;
+  }
+
+  /* Componentes comunes (components/common): SummaryCard y PageHeader */
+  .summary-card-grid {
+    @apply grid grid-cols-1 md:grid-cols-3 gap-4;
+  }
+  .summary-card {
+    @apply flex flex-col gap-1 p-5 rounded-xl border bg-white shadow-sm;
+  }
+  .summary-card--default {
+    @apply border-gray-100;
+  }
+  .summary-card--highlight {
+    @apply border-emerald-200 bg-emerald-50;
+  }
+  .summary-card-label {
+    @apply text-xs font-bold text-gray-500 uppercase tracking-wider;
+  }
+  .summary-card-value {
+    @apply text-3xl font-black text-gray-800 tabular-nums;
+  }
+  .summary-card--highlight .summary-card-value {
+    @apply text-emerald-700;
+  }
+  .summary-card-caption {
+    @apply text-xs text-gray-400;
+  }
+  .page-header {
+    @apply flex flex-col md:flex-row md:items-center justify-between gap-4;
+  }
+  .page-header-title {
+    @apply text-2xl font-black text-gray-800;
+  }
+  .page-header-subtitle {
+    @apply text-sm text-gray-500;
+  }
+  .page-header-actions {
+    @apply flex items-center gap-3;
+  }
+
+  /* Componentes comunes (components/common): Badge, Input y DataTable */
+  .badge {
+    @apply inline-block px-2.5 py-0.5 rounded-full text-xs font-medium border whitespace-nowrap;
+  }
+  .badge--neutral {
+    @apply bg-gray-100 text-gray-700 border-gray-200;
+  }
+  .badge--success {
+    @apply bg-emerald-100 text-emerald-800 border-emerald-200;
+  }
+  .badge--warning {
+    @apply bg-amber-100 text-amber-800 border-amber-200;
+  }
+  .badge--danger {
+    @apply bg-rose-100 text-rose-800 border-rose-200;
+  }
+  .input-group {
+    @apply flex flex-col gap-1;
+  }
+  .input-label {
+    @apply text-xs font-bold text-gray-500 uppercase tracking-wider;
+  }
+  .input-field {
+    @apply px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none transition-all;
+  }
+  .section-stack {
+    @apply space-y-4;
+  }
+  .section-title {
+    @apply text-lg font-bold text-gray-800;
+  }
+  .section-hint {
+    @apply text-sm text-gray-400 italic;
+  }
+  .filter-bar {
+    @apply flex flex-wrap items-end gap-4;
+  }
+  .data-table-wrapper {
+    @apply overflow-x-auto;
+  }
+  .data-table {
+    @apply w-full border-collapse tabular-nums;
+  }
+  .data-table-head-cell {
+    @apply px-4 py-3 bg-gray-50 border-b border-gray-100 text-xs font-bold text-gray-500 uppercase tracking-wider whitespace-nowrap;
+  }
+  .data-table-cell {
+    @apply px-4 py-3 border-b border-gray-50 text-sm text-gray-700 whitespace-nowrap;
+  }
+  .data-table-cell--left {
+    @apply text-left;
+  }
+  .data-table-cell--right {
+    @apply text-right;
+  }
+  .data-table-row--muted {
+    @apply opacity-60;
+  }
+  .data-table-row--highlight {
+    @apply bg-slate-100 font-semibold;
+  }
+  .data-table-row--tint-blue {
+    @apply bg-sky-50;
+  }
+  .data-table-row--tint-amber {
+    @apply bg-amber-50;
+  }
+  .table-link {
+    @apply font-medium text-emerald-700 underline decoration-emerald-300 hover:text-emerald-900 hover:decoration-emerald-700;
+  }
+  .checkbox-group {
+    @apply flex items-center gap-2;
+  }
+  .checkbox-field {
+    @apply w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500;
+  }
+  .checkbox-label {
+    @apply text-sm text-gray-700 cursor-pointer;
+  }
+  .data-table-empty {
+    @apply p-10 text-center text-gray-400 italic;
+  }
 }
 
 @media print {
