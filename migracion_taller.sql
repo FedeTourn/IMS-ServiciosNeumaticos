@@ -28,7 +28,7 @@ CREATE TABLE `Banco` (
   `fecha_creacion` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id_banco`),
   UNIQUE KEY `nombre` (`nombre`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -206,6 +206,27 @@ CREATE TABLE `ModeloProducto` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Temporary view structure for view `MovimientoCuenta`
+--
+
+DROP TABLE IF EXISTS `MovimientoCuenta`;
+/*!50001 DROP VIEW IF EXISTS `MovimientoCuenta`*/;
+SET @saved_cs_client     = @@character_set_client;
+/*!50503 SET character_set_client = utf8mb4 */;
+/*!50001 CREATE VIEW `MovimientoCuenta` AS SELECT 
+ 1 AS `id_movimiento_origen`,
+ 1 AS `id_cliente`,
+ 1 AS `tipo_movimiento`,
+ 1 AS `monto`,
+ 1 AS `fecha_movimiento`,
+ 1 AS `id_orden_reparacion`,
+ 1 AS `id_pago`,
+ 1 AS `id_estado`,
+ 1 AS `estado`,
+ 1 AS `computa_saldo`*/;
+SET character_set_client = @saved_cs_client;
+
+--
 -- Table structure for table `OrdenReparacion`
 --
 
@@ -225,7 +246,7 @@ CREATE TABLE `OrdenReparacion` (
   KEY `fk_orden_estado` (`id_estado_orden`),
   CONSTRAINT `fk_orden_cliente` FOREIGN KEY (`id_cliente`) REFERENCES `Cliente` (`id_cliente`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `fk_orden_estado` FOREIGN KEY (`id_estado_orden`) REFERENCES `EstadoOrdenReparacion` (`id_estado_orden`) ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -257,7 +278,7 @@ CREATE TABLE `Pago` (
   CONSTRAINT `fk_pago_cliente` FOREIGN KEY (`id_cliente`) REFERENCES `Cliente` (`id_cliente`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `fk_pago_estado` FOREIGN KEY (`id_estado_pago`) REFERENCES `EstadoPago` (`id_estado_pago`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `fk_pago_medio` FOREIGN KEY (`id_medio_pago`) REFERENCES `MedioPago` (`id_medio_pago`) ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -390,6 +411,24 @@ CREATE TABLE `Usuario` (
 --
 -- Dumping routines for database 'tallerdb'
 --
+
+--
+-- Final view structure for view `MovimientoCuenta`
+--
+
+/*!50001 DROP VIEW IF EXISTS `MovimientoCuenta`*/;
+/*!50001 SET @saved_cs_client          = @@character_set_client */;
+/*!50001 SET @saved_cs_results         = @@character_set_results */;
+/*!50001 SET @saved_col_connection     = @@collation_connection */;
+/*!50001 SET character_set_client      = utf8mb4 */;
+/*!50001 SET character_set_results     = utf8mb4 */;
+/*!50001 SET collation_connection      = utf8mb4_0900_ai_ci */;
+/*!50001 CREATE ALGORITHM=UNDEFINED */
+/*!50013 DEFINER=`root`@`%` SQL SECURITY DEFINER */
+/*!50001 VIEW `MovimientoCuenta` AS select concat('OR-',`o`.`id_orden_reparacion`) AS `id_movimiento_origen`,`o`.`id_cliente` AS `id_cliente`,'DEBITO' AS `tipo_movimiento`,coalesce(`o`.`importe_total`,0) AS `monto`,coalesce(`o`.`fecha_cierre`,`o`.`fecha_creacion`) AS `fecha_movimiento`,`o`.`id_orden_reparacion` AS `id_orden_reparacion`,NULL AS `id_pago`,`o`.`id_estado_orden` AS `id_estado`,`e`.`nombre` AS `estado`,(`e`.`nombre` = 'Cerrada') AS `computa_saldo` from (`OrdenReparacion` `o` join `EstadoOrdenReparacion` `e` on((`e`.`id_estado_orden` = `o`.`id_estado_orden`))) union all select concat('PAG-',`p`.`id_pago`) AS `id_movimiento_origen`,`p`.`id_cliente` AS `id_cliente`,'CREDITO' AS `tipo_movimiento`,`p`.`monto` AS `monto`,`p`.`fecha_recepcion` AS `fecha_movimiento`,NULL AS `id_orden_reparacion`,`p`.`id_pago` AS `id_pago`,`p`.`id_estado_pago` AS `id_estado`,`e`.`nombre` AS `estado`,(`e`.`nombre` = 'Aceptado') AS `computa_saldo` from (`Pago` `p` join `EstadoPago` `e` on((`e`.`id_estado_pago` = `p`.`id_estado_pago`))) */;
+/*!50001 SET character_set_client      = @saved_cs_client */;
+/*!50001 SET character_set_results     = @saved_cs_results */;
+/*!50001 SET collation_connection      = @saved_col_connection */;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
@@ -400,4 +439,4 @@ CREATE TABLE `Usuario` (
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-09-28 21:39:12
+-- Dump completed on 2026-11-30 22:11:48
