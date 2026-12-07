@@ -196,6 +196,21 @@ Lista cronológica de lo que el autor confirmó u ordenó. Cada decisión lleva 
 - **Descartado:** IDs de estado fijos en la vista; `detalle` dentro de la vista; orden descendente (borrador del Req. 33); índices compuestos (ya hay índices sobre `id_cliente` y el volumen de un taller no los justifica).
 - **Fuente:** [autor].
 
+### D38. Sesión de ideas: criterio de clasificación y resultado
+- **Decisión:** las ideas sueltas se clasifican en tres categorías. Cat. 1: suma al PFC y entra en el cierre del módulo contable. Cat. 2: solo le sirve al cliente y va a la wishlist. Cat. 3: no suma a ninguno y se descarta o va al stash (menor prioridad que la wishlist). Resultado: Cat. 1 son normalizar errores y respuestas, accesos según rol, estandarizar los `findAll`, imágenes en la recepción (Req. 11), estandarizar los servicios del frontend y su forma de devolver `data`, y parte de las fechas de `Producto` (D40). Cat. 2 son observaciones en líneas de orden (D39), anulación de órdenes, actualizar la lista de precios desde la orden, imprimir listas de precios, descripción de `CategoriaCliente`, breadcrumbs, filas expandibles e historial de estados. Cat. 3 quedó vacía.
+- **Motivo:** normalizar errores y respuestas, estandarizar los `findAll` y estandarizar los servicios del frontend forman un solo bloque de estandarización. Los accesos según rol y las imágenes son lo más grande de la Cat. 1 y los primeros candidatos a pasar a Cat. 2 si hay que recortar para cerrar el módulo.
+- **Fuente:** [autor].
+
+### D39. Observación informativa en las líneas de la orden
+- **Decisión:** la línea de una orden de reparación admite una observación de texto libre, por ejemplo «remanufacturada» o «garantía». Es solo informativa: no cambia el monto ni ninguna regla, y le avisa al operador que debe ajustar el precio a mano (hoy el taller lo anota en el remito). Va a la wishlist, con prioridad alta dentro de ella.
+- **Descartado:** el registro detallado de garantías (válvula original y marca de garantía), que sigue en la wishlist con prioridad mínima.
+- **Fuente:** [autor].
+
+### D40. Fechas de `Producto` (relevamiento)
+- **Decisión:** `fecha_recepcion` y `fecha_reparacion` ya se guardan. Se completan dos faltantes: `fecha_entrega`, que existe pero nadie escribe, se llena al pasar a 'Entregado'; y la fecha de entrega pactada del Req. 11, que el controlador recibe pero el servicio no persiste (el lugar, columna en `ComprobanteRecepcion` o en `Producto`, lo define el autor al implementarla). No se agregan columnas por estado (como `fecha_inicio_reparacion`): la trazabilidad completa se logra con `HistorialEstados` (Req. 14 y 63), que va a la wishlist.
+- **Descartado:** una columna de fecha por cada transición de estado.
+- **Fuente:** [autor, repo].
+
 ## Sesión de destilación (aclaraciones del autor)
 
 - Las válvulas de una orden en 'Borrador' pasan a 'Reparado' porque, si están para incluirse, ya fueron reparadas. [autor]

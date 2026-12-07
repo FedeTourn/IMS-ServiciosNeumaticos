@@ -10,6 +10,8 @@ Los requerimientos viven en `Requirements/` (`BACKLOG.csv` y los `Req_NN.md`); n
 - **Garantías y devoluciones:** una válvula que vuelve al taller por garantía o devolución se registra como cualquier otro `Producto`, con su comprobante de recepción y su estado. El sistema no guarda cuál fue la válvula original ni su relación con la reparación anterior. — sin requisito. [C02, autor]
 - **Precio de garantía:** al agregar la válvula a una orden de reparación, el operador fija su precio en 0 a mano, con la modificación de precio existente. No hay un indicador de garantía. — Req. 25. [autor]
 - Wishlist, prioridad mínima: registrar la válvula original y marcar el producto como garantía o devolución. No refleja cómo funciona el taller en la realidad. — sin requisito. [autor]
+- Al pasar un producto a 'Entregado' se registra `fecha_entrega`. — Req. 11, 30. [autor]
+- La fecha de entrega pactada se guarda con la recepción; el lugar (columna en `ComprobanteRecepcion` o en `Producto`) lo define el autor al implementarla. — Req. 11. [autor]
 
 ## Comprobantes de recepción
 
@@ -18,6 +20,7 @@ Los requerimientos viven en `Requirements/` (`BACKLOG.csv` y los `Req_NN.md`); n
 - Solo fecha y descripción son modificables, y solo mientras todos los productos estén en 'Recibido'; si no, error 409. — Req. 24. [M2]
 - Un comprobante de recepción por sí solo no genera deuda. — sin requisito. [C01]
 - Imprimir guarda antes los cambios (impresión transaccional) y la numeración de ítems empieza en 1. — Req. 23. [C12]
+- Las imágenes de la recepción son opcionales y se guardan en disco, con la ruta en la base. — Req. 11, D07. [autor]
 
 ## Clientes
 
@@ -50,6 +53,7 @@ Los requerimientos viven en `Requirements/` (`BACKLOG.csv` y los `Req_NN.md`); n
 - La orden se imprime agrupada por modelo, pero internamente cada válvula es un objeto separado con su propio estado y precio. — Req. 27, 27.0. [C15, C13]
 - La consulta de órdenes filtra por id (parcial), cliente (exacto) y estado (exacto), ordena con lista blanca y no pagina; el id de búsqueda acepta ceros a la izquierda. — Req. 26. [C14, M4]
 - Repuestos en la orden: fuera del alcance actual (integración futura, Req. 39-46). — Req. 25. [M3, autor]
+- La observación de una línea de orden es solo informativa y no modifica el importe (wishlist, D39). — sin requisito. [autor]
 
 ## Pagos
 
@@ -60,13 +64,13 @@ Los requerimientos viven en `Requirements/` (`BACKLOG.csv` y los `Req_NN.md`); n
 - 'Rechazado' no se asigna por edición: solo se alcanza al resolver un pago 'Pendiente de acreditación'; este termina en 'Aceptado' o 'Rechazado'. — Req. 32.2. [M6, repo]
 - Un pago 'Rechazado' no computa saldo. — Req. 32.3. [C19]
 
-## Cuenta corriente y liquidaciones (pendiente de implementar)
+## Cuenta corriente y liquidaciones (Req. 29 y 33 implementados; 30, 34 y 35 en curso o pendientes)
 
 - Computan saldo las órdenes 'Cerradas' y los pagos 'Aceptados'; los borradores, pendientes y rechazados no. — Req. 29, 33, 33.1. [C17, M6, R]
 - `computa_saldo` no se guarda: se calcula en cada consulta sobre la vista `MovimientoCuenta`. — Req. 33. [C17]
 - El resumen por cliente (Req. 29) es una agregación simple de montos por estado, sin función de ventana. — Req. 29. [autor, R]
 - Un cliente inactivo mantiene su estado de cuenta consultable; solo se responde 404 si el cliente no existe. — Req. 29. [autor]
-- La pantalla de movimientos por cliente muestra los pagos 'Borrador' y 'Aceptado' y las órdenes 'Borrador' y 'Cerrada', con un banner sobre lo que no computa. — Req. 34. [C19, autor]
+- La pantalla de movimientos por cliente muestra por defecto solo lo que computa (órdenes 'Cerrada' y pagos 'Aceptado'); un interruptor «Mostrar movimientos que no afectan el saldo» agrega el resto del rango (borradores, pendientes y rechazados), atenuados y sin saldo progresivo. Un banner fijo explica qué computa. — Req. 34. [C19, autor]
 - El movimiento de una orden se ubica por su fecha de cierre, que es cuando el cliente ya puede retirar o ya retiró lo que debe pagar; una orden no tiene fecha de entrega. — Req. 30, 33. [autor]
 - Una orden en 'Borrador' no genera un movimiento firme: se ve en la vista solo a modo de consulta («lo que se viene»), ubicada por su fecha de creación, y no se asienta en el saldo ni en la liquidación. — Req. 30, 33, 34. [autor]
 - La liquidación incluye el saldo inicial del período (saldo firme anterior a la fecha desde) y se emite igual si el período no tiene movimientos, con saldo inicial igual al final. No se guarda ni se numera. — Req. 30. [autor]

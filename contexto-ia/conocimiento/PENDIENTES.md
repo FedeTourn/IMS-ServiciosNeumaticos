@@ -4,7 +4,7 @@ Lo que quedó abierto. Fuentes: ver `FUENTES.md`. Las decisiones que dependen de
 
 ## Requerimientos con Duda=TRUE en el backlog
 
-- **Req. 63, historial de producto:** queda como wishlist por ahora; puede servir para la defensa del proyecto. La tabla `HistorialEstados` existe pero ningún código la escribe. [B, C03, autor, repo]
+- **Req. 63, historial de producto:** queda como wishlist por ahora; puede servir para la defensa del proyecto. La tabla `HistorialEstados` existe pero ningún código la escribe; es también la vía elegida para la trazabilidad completa de fechas (D40). [B, C03, autor, repo]
 
 ## Requerimientos por implementar (Hecho=FALSE y no Descartados)
 
@@ -16,15 +16,24 @@ Lo que quedó abierto. Fuentes: ver `FUENTES.md`. Las decisiones que dependen de
 - **Subrequisitos sin fila en el backlog** (la hoja es una lista general; los subrequisitos salen de un análisis detallado): 27.0, 31.1, 32.1-32.3, 33.1-33.3 y 30.1-30.2; su detalle está en `sprints.txt` y en `Requirements/Modulo_Contable/`. [autor, M6]
 - **Documentos de requerimientos de órdenes de reparación** (Req. 25, 26, 27 y 27.0): solo existe `Req_28.md`. Pueden reconstruirse con C13, C14 y C15. [autor]
 
+## Cierre del módulo contable (Cat. 1, D38)
+
+- **Estandarización de errores y respuestas** (Req. 33.2 y siguientes): errores con `statusCode` y mensaje consistentes entre capas, y la forma `{ success, message, data }` en todo el sistema. [autor]
+- **Estandarizar los `findAll`:** mismo contrato en todos los listados, con filtros y ordenamiento definidos en el servicio y una lista blanca. [autor]
+- **Estandarizar los servicios del frontend** y la forma en que devuelven `data` (siempre desenvuelta). [autor]
+- **Accesos según rol:** middleware de autenticación y de roles en el backend, y bloqueo de rutas y menús en el frontend. Primero hay que definir la matriz de permisos con el cliente. [autor]
+- **Imágenes en la recepción (Req. 11):** no está implementado y debería estarlo. Requiere subida de archivos y un volumen en Docker. [autor]
+- **Fechas de `Producto`:** llenar `fecha_entrega` al pasar a 'Entregado' y persistir la fecha de entrega pactada (D40). [autor]
+
 ## Decisiones que quedan al autor
 
-- **Anular o eliminar órdenes y pagos:** hoy una orden 'Cerrada' no se anula y un pago solo se elimina en 'Borrador'; un estado 'Anulada' queda pendiente. [C01, C17, autor]
+- **Anular o eliminar órdenes y pagos:** hoy una orden 'Cerrada' no se anula y un pago solo se elimina en 'Borrador'; un estado 'Anulada' queda pendiente. Pasa a la wishlist y se decide con el uso real del taller (D38): hay que evaluar anular solo borradores o también órdenes cerradas, con su reversa contable. [C01, C17, autor]
 - **Válvulas y órdenes:** evaluar si es correcto que una válvula 'Reparada' quede sin orden y que una orden quede sin válvulas reparadas. [M5, autor]
 - **Dashboard (Req. 10):** la información está mockeada y falta conectarla al backend; el momento está por decidir. [C04, autor]
 - **Req. 9 (accesos rápidos del dashboard):** figura Descartado en la hoja pero los accesos existen y funcionan, y hoy no cambian según el cliente. Falta decidir si la hoja lo pasa a Hecho. [B, autor]
-- **Error HTTP:** migrar los módulos viejos (auth, user, client, product) de `.status` a `.statusCode`. [repo, C08, autor]
-- **Autenticación del backend:** las rutas no usan un middleware de autenticación ni de roles (hay comentarios «pendiente»); implementarla está pendiente. [repo, autor]
-- **Forma de la respuesta de la API:** normalizar `{ success, message, data }` en todo el sistema (hoy solo payment, receipt y parte de repairOrder: la creación y modificación de órdenes y `products-by-client` devuelven el resultado del servicio sin envoltorio, con `id_orden_reparacion` en la raíz; se resuelve con el Req. 33.2). [CL, repo, autor]
+- **Error HTTP:** migrar los módulos viejos (auth, user, client, product) de `.status` a `.statusCode`. Entra en el cierre del módulo contable (D38). [repo, C08, autor]
+- **Autenticación del backend:** las rutas no usan un middleware de autenticación ni de roles (hay comentarios «pendiente»); implementarla está pendiente. Entra en el cierre del módulo contable (D38). [repo, autor]
+- **Forma de la respuesta de la API:** normalizar `{ success, message, data }` en todo el sistema (hoy solo payment, receipt y parte de repairOrder: la creación y modificación de órdenes y `products-by-client` devuelven el resultado del servicio sin envoltorio, con `id_orden_reparacion` en la raíz; se resuelve con el Req. 33.2). Entra en el cierre del módulo contable (D38). [CL, repo, autor]
 - **Módulo de validación duplicado:** centralizarlo, después de evaluarlo. [C10, autor]
 - **Método de lectura de precios (`findAllActive`):** funciona; evaluar si necesita cambios. [M1, repo, autor]
 - **Pantalla vieja `RegisterReceptionPage.jsx`:** se mantiene por si hace falta; evaluar eliminarla. [repo, autor]
@@ -48,19 +57,29 @@ Lo que quedó abierto. Fuentes: ver `FUENTES.md`. Las decisiones que dependen de
 - **Nuevo dump con datos de catálogos** (`DiccionarioEstado`, `EstadoPago`, `MedioPago`, `EstadoOrdenReparacion`, etc.): los volcados actuales de `database_dumps/` no traen datos; el autor generará uno nuevo y entonces se verificarán las transiciones de estado. [repo, autor]
 - **Corregir un comentario obsoleto** de `payment.service.js`: dice que los pagos no pueden eliminarse, pero los pagos en 'Borrador' sí se eliminan. [repo, autor]
 - **Reemplazar los IDs de estado fijos** (`ESTADO_PRODUCTO_REPARADO = 3`, `id_estado_orden = 1/2`) por consulta o constantes semánticas. [repo, M6, autor]
-- **Migrar los servicios del frontend a `apiClient.js`** (D32): empezar por `repairOrder.service.js` con el Req. 33.2, después `payment`, `receipt`, `client`, `product`, `price` y `auth`; revisar qué páginas dependen de que algunos servicios devuelvan el cuerpo completo. [repo, autor]
+- **Migrar los servicios del frontend a `apiClient.js`** (D32): empezar por `repairOrder.service.js` con el Req. 33.2, después `payment`, `receipt`, `client`, `product`, `price` y `auth`; revisar qué páginas dependen de que algunos servicios devuelvan el cuerpo completo. Incluye estandarizar la forma de devolver `data` (hoy unas pantallas la desenvuelven y otros servicios lo hacen por dentro) y entra en el cierre del módulo contable (D38). [repo, autor]
 - **Actualizar `CLAUDE.md`:** la sección *Implementation order* debe pasar de «service first» a UI primero (D33). [autor]
 
 ## Wishlist (fuera del alcance del PFC o sin decidir)
 
 - **Proveedores y `RepuestoCompra`:** registro, precio de compra, comparación y código por proveedor (Req. 48-51, Descartados para el PFC); pueden implementarse después. [C01, C02, autor]
-- **Garantías y devoluciones (registro detallado):** hoy se manejan como cualquier producto, con precio 0 fijado a mano en la orden. Queda como wishlist, con prioridad mínima, registrar la válvula original y marcar la garantía o devolución; no refleja cómo funciona el taller en la realidad. [C02, autor]
+- **Garantías y devoluciones (registro detallado):** hoy se manejan como cualquier producto, con precio 0 fijado a mano en la orden. Queda como wishlist, con prioridad mínima, registrar la válvula original y marcar la garantía o devolución; no refleja cómo funciona el taller en la realidad. La observación informativa en la línea de la orden (D39) lo cubre en forma liviana. [C02, autor]
 - **Estado «Entregada» de las órdenes:** se confirmará con el sistema en uso. [C14, C15, autor]
 - **Historial de precios** (pantalla para consultar versiones anteriores de la lista). [M1, autor]
-- **Historial de producto** (Req. 63). [C03, autor]
+- **Historial de producto** (Req. 63), con el registro de cada cambio de estado en `HistorialEstados` (Req. 14). [C03, autor]
 - **Auditoría de pagos:** documento formal con la exportación de pagos por rango de fechas, para después de la presentación académica. [C06, autor]
 - **Release remoto del servidor del cliente** (Docker Hub, GitHub Actions o acceso remoto). [C05, autor]
 - **Estados de producto adicionales** («Pagada», «Listo para entrega»): se conservan los seis actuales; los demás se incorporarían solo si el cliente los pide con el sistema en funcionamiento. [C01, C02, autor]
 - **Cantidad de categorías de cliente:** a definir por el cliente con el sistema en funcionamiento (hoy cinco). [M1, C06, autor]
 - **WhatsApp** como canal de notificación, si el cliente lo pide y lo paga. [C01]
 - **Importaciones por lotes** (válvulas, clientes, repuestos, proveedores, productos nuevos): Descartadas en el backlog; si se retoman, el formato recomendado era CSV. [B, C06, C11]
+- **Observaciones en líneas de orden** (D39): texto informativo, por ejemplo «remanufacturada» o «garantía». Prioridad alta dentro de la wishlist. [autor]
+- **Actualizar la lista de precios desde la orden:** si el operador cambia el precio de una línea, preguntar si quiere guardarlo como nuevo precio vigente. [autor]
+- **Imprimir las listas de precios:** vista imprimible con `@media print`. [autor]
+- **Descripción de `CategoriaCliente`:** campo de texto que explique cada categoría. [autor]
+- **Breadcrumbs** en el layout, para volver entre pantallas anidadas. [autor]
+- **Filas expandibles en `DataTable`** para entidades que no ameriten una pantalla completa. Prioridad baja. [autor]
+
+## Stash (menor prioridad que la wishlist)
+
+Vacío tras la sesión de ideas (D38).

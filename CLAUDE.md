@@ -58,7 +58,7 @@ MySQL, schema defined in `migracion_taller.sql` (also the source of truth for th
 ### Frontend
 
 Create React App + React Router v7 + Tailwind CSS. Structure under `frontend/src/`:
-- `pages/<Domain>/` — one folder per feature area (`Clients`, `Products`, `Receipts`, `RepairOrders`, `Configuration`, `Login`, `Inicio`), each with list/create/update page components.
+- `pages/<Domain>/` — one folder per feature area (`Clients`, `Products`, `Receipts`, `RepairOrders`, `Payments`, `AccountStatements`, `Configuration`, `Login`, `Inicio`), each with list/create/update page components.
 - `services/<domain>.service.js` — one file per backend module, wraps `fetch` calls to `API_BASE_URL` (from `src/config.js`, defaults to `http://localhost:3001/api`), attaches `Authorization: Bearer <token>` from `localStorage.getItem('user_token')`, and normalizes backend error responses into thrown `Error`s for the UI to catch.
 - `contexts/AuthContext.js` — auth state (`user`, `isAuthenticated`) exposed via `useAuth()`.
 - `App.js` — all routes are declared here; everything except `/login` is wrapped in a `PrivateRoute` that redirects to `/login` when unauthenticated, then rendered inside the shared `Layout`/`Sidebar` chrome.

@@ -31,16 +31,18 @@ Fuentes: ver `FUENTES.md`. [repo] indica verificado en el código.
 ## API
 
 - Rutas bajo `/api/<recurso>` (`/api/repair-orders`, `/api/payments`, `/api/receipts`, etc.). [repo]
+- Excepción del módulo contable: las consultas de cuenta corriente cuelgan del cliente, `/api/accounts/:clientId/{summary,movements,settlement}`. La convención general de rutas queda para revisar más adelante (D36). [autor]
 - Códigos: 200/201 éxito, 400 datos inválidos, 404 no encontrado, 409 conflicto de estado, 500 error interno con mensaje genérico (sin exponer trazas). [M1, M2, M4]
-- Forma de respuesta: `{ success, message, data }` en los controladores nuevos (payment, receipt, repairOrder); los de auth, client y product devuelven otras formas. [CL, repo]
+- Forma de respuesta: `{ success, message, data }` en los controladores nuevos (payment, receipt, repairOrder, accountSummary); los de auth, client y product devuelven otras formas. [CL, repo]
 - Validar la forma de la entrada en el controlador (Fail-Fast) y las reglas de negocio en el servicio. [CL, M3]
 
 ## Manejo de errores
 
 - Los errores de negocio son `Error` con una propiedad de estado HTTP que el controlador lee. [CL]
-- Estándar actual: `.statusCode`. Los módulos nuevos (payment, receipt, repairOrder) lo usan; los viejos (auth, user, client, product) siguen con `.status`; `repairOrder.controller.js` acepta ambos. Unificar está pendiente. [repo, CL, C08]
+- Estándar actual: `.statusCode`. Los módulos nuevos (payment, receipt, repairOrder, accountSummary, accountMovement) lo usan; los viejos (auth, user, client, product) siguen con `.status`; `repairOrder.controller.js` acepta ambos. Unificar está pendiente. [repo, CL, C08]
 - Los servicios traducen errores de base de datos (por ejemplo `ER_DUP_ENTRY`) a errores de dominio; el controlador no conoce MySQL. [C08]
 - Frontend: los servicios convierten el cuerpo de error del backend en `Error` que la interfaz atrapa y muestra (toast o alerta). [CL, C12]
+- Frontend, servicios nuevos: usan `services/apiClient.js` (hoy solo `apiGet`), que lanza `Error` con el mensaje del backend y `statusCode`, y desempaqueta `data` por defecto (D32). Los servicios viejos se migran de a uno. [autor]
 
 ## Pruebas
 

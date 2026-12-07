@@ -13,7 +13,7 @@ Aquí se listan ambas versiones con su fuente. No se elige ninguna por cuenta pr
 | 1.5 | Req. 9 (Descartado): la hoja lo descarta; los accesos rápidos existen. [B, autor] | Existen, funcionan y hoy no cambian según el cliente. Falta decidir su estado en la hoja. |
 | 1.6 | Req. 48-51 (Descartados): `ConfigurationPage.jsx` tiene un botón «Gestionar Proveedores» sin acción. [B, repo] | Debe mostrarse desactivado y avisar «funcionalidad pendiente» al pasar el cursor o hacer clic. |
 | 1.7 | Subrequisitos (27.0, 30.1, 30.2, 31.1, 32.x, 33.x) sin fila en la hoja. [R, SP, B] | La hoja es una lista general; los subrequisitos salen de un análisis detallado. Sin diferencia. |
-| 1.8 | Req. 29, 33, 34 y 35 (Hecho=FALSE) frente al código. [B, repo] | No hay diferencia. |
+| 1.8 | Req. 29, 33, 34 y 35 frente al código. [B, repo] | No hay diferencia: el 29 y el 33 están implementados y marcados Hecho=TRUE; el 34 (solo UI) y el 35 siguen en Hecho=FALSE. |
 | 1.9 | Req. 29: funciones de ventana (Memoria) o agregación simple (`Req_29.md`). [M6, R] | Rige la agregación simple; registrado por trazabilidad. |
 
 ## 2. Esquema y nombres frente a `migracion_taller.sql`
@@ -21,7 +21,7 @@ Aquí se listan ambas versiones con su fuente. No se elige ninguna por cuenta pr
 | # | Punto (ambas versiones) | Resolución |
 |---|---|---|
 | 2.0 | `Pago.fecha_pago` o `fecha_recepcion`. [R, SQL] | Se normaliza con el nombre más descriptivo, `fecha_recepcion`. Es una falsa alarma mía: `Req_31.md` y `Req_31_1.md` solo nombran `fecha_pago` como denominación anterior (tarea 0.4 de `Req_31.md` es la migración que la renombra). Nada por corregir. |
-| 2.1 | La vista `MovimientoCuenta` figura en `Req_33.md`, `Req_34.md`, `Req_35.md` y conversaciones, pero no existe en el esquema. [R, C17, M6, SQL] | Pendiente de implementar (Req. 33). |
+| 2.1 | La vista `MovimientoCuenta` figura en `Req_33.md`, `Req_34.md`, `Req_35.md` y conversaciones, pero no existe en el esquema. [R, C17, M6, SQL] | Resuelta: la vista se implementó con el Req. 33 y está en `migracion_taller.sql` (D37). |
 | 2.2 | `HistorialEstados.id_historial` no tiene `AUTO_INCREMENT`. [SQL] | Pendiente de agregarlo. |
 | 2.3 | Nombres propuestos en conversaciones (`nombre_tipo`, `id_tipo_producto`, `TransicionEstado`, `precio_acordado`, `ListaPrecio`, `PrecioProducto`, `Parte_Equipo`, `Remito`, `Parte_Repuesto`) frente al esquema (`TipoProducto.nombre`, `id_tipo`, `DiccionarioEstado`, `Producto.precio`, `PrecioPorCategoria`, `Producto`, `OrdenReparacion`). [C01, C02, C11, M1, SQL] | Los nombres del esquema tienen más valor que los propuestos. |
 | 2.4 | Estado de orden 'Entregada': el esquema define solo 'Borrador' (antes 'Abierta') y 'Cerrada'; la JSDoc de `repairOrder.service.js` y dos conversaciones lo mencionan. [SQL, repo, C14, C15] | Se incorporará en el futuro, de ser necesario (wishlist). |
@@ -49,7 +49,7 @@ Aquí se listan ambas versiones con su fuente. No se elige ninguna por cuenta pr
 
 | # | Punto (ambas versiones) | Resolución |
 |---|---|---|
-| 4.1 | Pantalla de movimientos de cuenta (Req. 34): una conversación dice «mostrar todo» y el texto del requerimiento limita la lista. [C17, C19] | Se limita a pagos 'Borrador' y 'Aceptado' y a órdenes 'Borrador' y 'Cerrada'. El autor unificó el nombre del estado de la orden sin cerrar a 'Borrador' (D31) y el cambio ya está aplicado en el esquema, el código y los tests. |
+| 4.1 | Pantalla de movimientos de cuenta (Req. 34): una conversación dice «mostrar todo» y el texto del requerimiento limita la lista. [C17, C19] | Rige lo implementado (decisión del autor): un interruptor «Mostrar movimientos que no afectan el saldo», apagado por defecto, muestra solo órdenes 'Cerrada' y pagos 'Aceptado'; encendido muestra todos los movimientos del rango (incluidos borradores, pendientes y rechazados), atenuados. Reemplaza la resolución anterior, que limitaba la lista a pagos 'Borrador' y 'Aceptado' y a órdenes 'Borrador' y 'Cerrada'. El autor unificó el nombre del estado de la orden sin cerrar a 'Borrador' (D31) y el cambio ya está aplicado en el esquema, el código y los tests. |
 | 4.2 | Dos listas de precios por tipo de cliente frente a cinco categorías. [C01, M1, C06, SQL] | La cantidad de categorías la define el cliente con el sistema en funcionamiento. |
 | 4.3 | Unicidad del cliente: la hoja pide CUIT, apellido y nombre o email; el esquema solo tiene índice único en `cuit`. [B, SQL] | Se definió CUIT; evaluar con el cliente cuál es el índice más correcto. |
 | 4.4 | Liquidaciones: documento fiscal frente a informativo. [C04, C17] | No son un documento fiscal. |

@@ -24,7 +24,7 @@ Permitir la consulta cronológica completa de todos los movimientos de un client
 ### Reglas de Negocio Clave
 
 * **Cómputo Selectivo de Balance:** el saldo progresivo solo avanza sobre OR "Cerrada" y Pagos "Aceptado"; el resto se muestra pero no altera la columna de saldo.
-* **Transparencia Operativa:** dentro del rango consultado, no debe filtrarse ni ocultarse ningún movimiento preliminar (Borrador, Pendiente de acreditación, Rechazado). Las órdenes en "Borrador" se muestran solo a modo de consulta ("lo que se viene"), ubicadas por su fecha de creación.
+* **Movimientos preliminares a pedido (decisión del autor):** el servicio devuelve todos los movimientos del rango, sin filtrar los preliminares (Borrador, Pendiente de acreditación, Rechazado). La UI los oculta por defecto y los muestra con el interruptor "Mostrar movimientos que no afectan el saldo", atenuados y con "—" en el saldo progresivo. Las órdenes en "Borrador" se ubican por su fecha de creación y se muestran solo a modo de consulta ("lo que se viene").
 * **Rango de fechas con valor por defecto (decisión del autor):** la consulta acepta `fecha_desde` y `fecha_hasta` opcionales. Si no se informan, se usa por defecto el **último mes**, para no leer siempre el historial completo del cliente. La UI permite ampliar o cambiar el rango.
 * **Saldo inicial del rango:** como el rango recorta el historial, el saldo progresivo no puede arrancar en cero. La grilla muestra una fila "Saldo anterior" con el saldo firme acumulado antes de `fecha_desde` (la misma consulta `getFirmBalanceBefore` del Req. 30) y el saldo progresivo arranca desde ese valor. El `SUM(...) OVER (...)` se aplica solo sobre las filas del rango y se le suma el saldo anterior.
 
