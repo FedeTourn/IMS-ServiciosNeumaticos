@@ -60,9 +60,10 @@ describe('Módulo de Órdenes de Reparación - Pruebas de Integración', () => {
         // Verificamos respuesta de la API
         expect(res.statusCode).toBe(201);
         expect(res.body.success).toBe(true);
-        expect(res.body).toHaveProperty('id_orden_reparacion');
+        expect(res.body.data).toHaveProperty('id_orden_reparacion');
+        expect(res.body.data.contabilidad_actualizada).toBe(true); // La orden se creó Cerrada
 
-        const nuevaOrdenId = res.body.id_orden_reparacion;
+        const nuevaOrdenId = res.body.data.id_orden_reparacion;
 
         // Verificación de Integridad en Base de Datos
         // 1. Verificamos que la orden se insertó con el importe total correcto (3000)
@@ -163,7 +164,7 @@ describe('Módulo de Órdenes de Reparación - Pruebas de Integración', () => {
                         es_cerrada: false,
                         items: [{ id_producto: 12, precio_final: 500 }]
                     });
-                ordenBorradorId = ordenBorradorRes.body.id_orden_reparacion;
+                ordenBorradorId = ordenBorradorRes.body.data.id_orden_reparacion;
 
                 const ordenObsRes = await request(app)
                     .post('/api/repair-orders')
@@ -173,7 +174,7 @@ describe('Módulo de Órdenes de Reparación - Pruebas de Integración', () => {
                         es_cerrada: false,
                         items: [{ id_producto: 14, precio_final: 200 }]
                     });
-                ordenObsId = ordenObsRes.body.id_orden_reparacion;
+                ordenObsId = ordenObsRes.body.data.id_orden_reparacion;
             }
         });
 
@@ -284,7 +285,7 @@ describe('Módulo de Órdenes de Reparación - Pruebas de Integración', () => {
 
             expect(res.statusCode).toBe(200);
 
-            const producto13 = res.body.find(p => p.id_producto === 13);
+            const producto13 = res.body.data.find(p => p.id_producto === 13);
             expect(producto13).toBeDefined();
             expect(producto13.estado_nombre).toBe('REPARADO');
         });
@@ -324,6 +325,8 @@ describe('Módulo de Órdenes de Reparación - Pruebas de Integración', () => {
                 .send(payload);
 
             expect(res.statusCode).toBe(200);
+            expect(res.body.success).toBe(true);
+            expect(res.body.data).toEqual({ id_orden_reparacion: ordenBorradorId, contabilidad_actualizada: true });
 
             const [ordenes] = await db.execute('SELECT * FROM OrdenReparacion WHERE id_orden_reparacion = ?', [ordenBorradorId]);
             expect(ordenes[0].id_estado_orden).toBe(2); // Cerrada

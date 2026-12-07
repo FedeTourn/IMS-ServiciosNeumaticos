@@ -164,7 +164,7 @@ Lista cronológica de lo que el autor confirmó u ordenó. Cada decisión lleva 
 - **Fuente:** [autor]. Aplicado en la fila de `EstadoOrdenReparacion`, el frontend, los comentarios del backend y los tests.
 
 ### D32. Cliente HTTP compartido en el frontend
-- **Decisión:** se crea `frontend/src/services/apiClient.js` (auth, JSON, normalización de errores con `statusCode`, desempaquetado de `{ success, message, data }`, armado de query sin valores vacíos). Se estrenó con el Req. 29 (`accountSummary.service.js`), antes que el Req. 33.2, y por ahora solo expone `apiGet`; los demás métodos (POST, PUT, DELETE) se agregan cuando un servicio los necesite primero, probablemente en el Req. 33.2 al migrar `repairOrder.service.js`. Los servicios nuevos lo usan desde el inicio y los viejos se migran de a uno. Nombre de las funciones: `apiXxx`. Por defecto devuelve `data.data`; debe ofrecer una opción para devolver el cuerpo completo cuando la UI necesite `message` u otros campos de la raíz (ver advertencia 3 de `Req_33_2.md`).
+- **Decisión:** se crea `frontend/src/services/apiClient.js` (auth, JSON, normalización de errores con `statusCode`, desempaquetado de `{ success, message, data }`, armado de query sin valores vacíos). Se estrenó con el Req. 29 (`accountSummary.service.js`), antes que el Req. 33.2, y expone `apiGet`, `apiPost` y `apiPut`; los dos últimos se agregaron al migrar `repairOrder.service.js` (Req. 33.2, D41), y el resto de los métodos (DELETE) se agregan cuando un servicio los necesite primero. Los servicios nuevos lo usan desde el inicio y los viejos se migran de a uno. Nombre de las funciones: `apiXxx`. Por defecto devuelve `data.data`; debe ofrecer una opción para devolver el cuerpo completo cuando la UI necesite `message` u otros campos de la raíz (ver advertencia 3 de `Req_33_2.md`).
 - **Descartado por ahora:** generador de clientes a partir de OpenAPI (no hay TypeScript ni esquema; queda como mejora futura).
 - **Fuente:** [autor].
 
@@ -209,6 +209,16 @@ Lista cronológica de lo que el autor confirmó u ordenó. Cada decisión lleva 
 ### D40. Fechas de `Producto` (relevamiento)
 - **Decisión:** `fecha_recepcion` y `fecha_reparacion` ya se guardan. Se completan dos faltantes: `fecha_entrega`, que existe pero nadie escribe, se llena al pasar a 'Entregado'; y la fecha de entrega pactada del Req. 11, que el controlador recibe pero el servicio no persiste (el lugar, columna en `ComprobanteRecepcion` o en `Producto`, lo define el autor al implementarla). No se agregan columnas por estado (como `fecha_inicio_reparacion`): la trazabilidad completa se logra con `HistorialEstados` (Req. 14 y 63), que va a la wishlist.
 - **Descartado:** una columna de fecha por cada transición de estado.
+- **Fuente:** [autor, repo].
+
+### D41. Cierre de orden: aviso contable y normalización de la API de órdenes (Req. 33.2)
+- **Decisión:** `createRepairOrder` y `updateRepairOrder` devuelven `{ success, message, data: { id_orden_reparacion, contabilidad_actualizada } }`. `contabilidad_actualizada` es true solo si la operación cerró la orden. La UI muestra el toast únicamente si el backend lo confirma, nunca de forma optimista. Todo `repairOrder.controller` usa el sobre `{ success, message?, data }`, incluidos `products-by-client`, el listado y el detalle. Los errores con `statusCode` se exponen tal cual; los demás responden 500 con un mensaje genérico, sin filtrar `error.message`. Se creó el componente común `Toast` con una sola variante (`success`).
+- **Descartado:** devolver el cuerpo completo sin envoltorio con la opción `fullBody` de `apiClient`; agregar variantes `error` e `info` al `Toast` antes de que existan consumidores.
+- **Fuente:** [autor].
+
+### D42. Constantes de estado en el servicio de órdenes (Req. 33.1)
+- **Decisión:** los IDs de `EstadoOrdenReparacion` y `EstadoProducto` se centralizan en constantes locales de `repairOrder.service.js` (`ESTADO_ORDEN`, `ESTADO_PRODUCTO`), en lugar de números fijos dispersos. La regla «una orden en Borrador no impacta el saldo» se cumple con la vista `MovimientoCuenta` (`computa_saldo`) y con `AccountSummary`, no con los métodos que proponía la spec.
+- **Descartado:** resolver los estados por consulta a la tabla (exige métodos nuevos en el modelo que ningún requerimiento pide hoy); `isOrderBalanceEligible` y el acumulador provisorio; un archivo de constantes compartido (no tiene un segundo consumidor).
 - **Fuente:** [autor, repo].
 
 ## Sesión de destilación (aclaraciones del autor)

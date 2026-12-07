@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { fetchClients } from '../../services/client.service';
 import StatusBadge from '../../components/common/StatusBadge';
 import ConfirmationModal from '../../components/common/ConfirmationModal'
-import { createRepairOrder, fetchProductsByClient } from '../../services/repairOrder.service';
+import Toast from '../../components/common/Toast';
+import { apiCreateRepairOrder, apiGetProductsByClient } from '../../services/repairOrder.service';
 
 const CreateRepairOrderPage = () => {
     const navigate = useNavigate();
@@ -20,6 +21,7 @@ const CreateRepairOrderPage = () => {
 
     // Manejo
     const [message, setMessage] = useState(false);
+    const [toast, setToast] = useState(null);
     const [isError, setIsError] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
@@ -50,7 +52,7 @@ const CreateRepairOrderPage = () => {
         );
         
         if (id) {
-            const productsList = await fetchProductsByClient(id);
+            const productsList = await apiGetProductsByClient(id);
             setProducts(productsList);
         } else {
             setProducts([]);
@@ -147,12 +149,15 @@ const CreateRepairOrderPage = () => {
                 items: itemsToSubmit
             };
 
-            const result = await createRepairOrder(payload);
+            const result = await apiCreateRepairOrder(payload);
 
-            setMessage(esCerrada 
-                ? ("Orden NRO " + result.id_orden_reparacion + " cerrada y registrada con éxito.") 
-                : ("Orden NRO " + result.id_orden_reparacion + " guardada como borrador."));
-            setIsError(false);
+            // El aviso contable solo se muestra si el backend confirma que el cierre impactó en la cuenta corriente
+            if (result.contabilidad_actualizada) {
+                setToast(`Orden #${result.id_orden_reparacion} cerrada exitosamente. El movimiento ha sido incorporado a la cuenta corriente del cliente.`);
+            } else {
+                setMessage(`Orden NRO ${result.id_orden_reparacion} guardada como borrador.`);
+                setIsError(false);
+            }
 
             setTimeout(() => handleClearScreen(), 2000);
 
@@ -352,6 +357,8 @@ const CreateRepairOrderPage = () => {
                             {message}
                         </div>
                     )}
+
+                    {toast && <Toast onClose={() => setToast(null)}>{toast}</Toast>}
 
                     {/* BOTONERA DE ACCIONES */}
                     <div className="pt-6 border-t border-gray-100 flex flex-col sm:flex-row gap-4 items-center justify-end">

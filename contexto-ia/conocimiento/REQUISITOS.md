@@ -77,7 +77,7 @@ Los requerimientos viven en `Requirements/` (`BACKLOG.csv` y los `Req_NN.md`); n
 - El banner de la liquidación avisa de los movimientos no firmes del período y resume los anteriores al período que sean accionables (órdenes 'Borrador'; pagos 'Borrador' o 'Pendiente de acreditación'), con detalle desplegable; los pagos 'Rechazado' solo se avisan dentro del período y no se avisa de los posteriores. — Req. 30.2. [autor]
 - El estado de la orden sin cerrar se llama 'Borrador'. — Req. 25, 28, 33. [autor]
 - La liquidación es un PDF equivalente a imprimir la pantalla, solo con lo firme del período; si hay borradores, un banner los lista sin impedir la liquidación. — Req. 30, 30.1, 30.2. [C17, C19]
-- Cerrar una orden muestra un aviso (toast) de que impactó en la cuenta del cliente. — Req. 33.2. [M6]
+- Cerrar una orden muestra un aviso (toast) de que impactó en la cuenta del cliente. El aviso solo aparece si el backend confirma el cierre; un borrador conserva su mensaje habitual, sin aviso de impacto en la cuenta. Texto: «Orden #X cerrada exitosamente. El movimiento ha sido incorporado a la cuenta corriente del cliente.» — Req. 33.2. [M6, autor]
 - Editar un borrador actualiza la vista de movimientos del cliente sin tocar el saldo firme. — Req. 35. [M6, R]
 
 ## Sin requisito asignado

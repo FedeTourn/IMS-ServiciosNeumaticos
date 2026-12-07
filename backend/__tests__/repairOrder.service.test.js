@@ -72,7 +72,22 @@ describe('RepairOrderService Unit Tests', () => {
 
         expect(mockConnection.commit).toHaveBeenCalled();
         expect(mockConnection.release).toHaveBeenCalled();
-        expect(result.id_orden_reparacion).toBe(99);
+        expect(result.data).toEqual({ id_orden_reparacion: 99, contabilidad_actualizada: false });
+        expect(result.message).toBe('Orden de reparación creada exitosamente');
+    });
+
+    it('debe informar la afectación contable al crear una orden directamente en estado Cerrada', async () => {
+        RepairOrder.create.mockResolvedValue(100);
+        Product.updateForRepairOrder.mockResolvedValue(1);
+
+        const result = await RepairOrderService.createRepairOrder({
+            id_cliente: 1,
+            es_cerrada: true,
+            items: [{ id_producto: 10, precio_final: 5000 }]
+        });
+
+        expect(result.data).toEqual({ id_orden_reparacion: 100, contabilidad_actualizada: true });
+        expect(result.message).toMatch(/cerrada e incorporada al estado de cuenta/i);
     });
 
     it('debe revertir la transacción (rollback) si falla un modelo', async () => {
@@ -346,6 +361,21 @@ describe('RepairOrderService Unit Tests', () => {
             expect(updateCallArgs.fecha_cierre).toBeInstanceOf(Date);
         });
 
+        it('debe informar la afectación contable solo cuando la operación cierra la orden', async () => {
+            RepairOrder.findById.mockResolvedValue(mockOpenOrder);
+            Product.unlinkFromRepairOrder.mockResolvedValue(1);
+            Product.updateForRepairOrder.mockResolvedValue(1);
+            RepairOrder.update.mockResolvedValue(1);
+
+            const cerrada = await RepairOrderService.updateRepairOrder(5, {
+                es_cerrada: true,
+                items: [{ id_producto: 10, precio_final: 1000 }]
+            });
+
+            expect(cerrada.data).toEqual({ id_orden_reparacion: 5, contabilidad_actualizada: true });
+            expect(cerrada.message).toMatch(/cerrada e incorporada al estado de cuenta/i);
+        });
+
         it('debe preservar las observaciones existentes si el DTO no las envía', async () => {
             RepairOrder.findById.mockResolvedValue(mockOpenOrder);
             Product.unlinkFromRepairOrder.mockResolvedValue(1);
@@ -406,9 +436,8 @@ describe('RepairOrderService Unit Tests', () => {
             });
 
             expect(result).toEqual({
-                success: true,
                 message: "Orden de reparación actualizada exitosamente",
-                id_orden_reparacion: 5
+                data: { id_orden_reparacion: 5, contabilidad_actualizada: false }
             });
 
             expect(mockConnection.commit).toHaveBeenCalled();

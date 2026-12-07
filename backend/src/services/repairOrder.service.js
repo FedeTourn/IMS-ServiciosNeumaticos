@@ -2,7 +2,11 @@ const { pool: db } = require('../config/db.config');
 const RepairOrder = require('../models/RepairOrder');
 const Product = require('../models/Product');
 
-const ESTADO_PRODUCTO_REPARADO = 3; // Reemplazar por consulta a la tabla
+// Identificadores de las tablas maestras `EstadoOrdenReparacion` y `EstadoProducto` (ver migracion_taller.sql).
+// Se centralizan aquí para no repetir números fijos en la lógica de negocio.
+const ESTADO_ORDEN = { BORRADOR: 1, CERRADA: 2 };
+const NOMBRE_ESTADO_ORDEN_CERRADA = 'Cerrada';
+const ESTADO_PRODUCTO = { REPARADO: 3 };
 
 /**
  * Servicio encargado de la lógica de negocio de las Órdenes de Reparación.
@@ -24,8 +28,8 @@ class RepairOrderService {
             throw error;
         }
 
-        // Definir estado lógico (1 = Borrador, 2 = Cerrada) según el payload
-        const id_estado_orden = dto.es_cerrada ? 2 : 1; 
+        // Definir estado lógico (Borrador o Cerrada) según el payload
+        const id_estado_orden = dto.es_cerrada ? ESTADO_ORDEN.CERRADA : ESTADO_ORDEN.BORRADOR;
         const fecha_cierre = dto.es_cerrada ? new Date() : null;
 
         // Calcular el importe total sumando los precios finales enviados en el DTO
@@ -51,8 +55,8 @@ class RepairOrderService {
 
             // Actualizar masivamente los Productos vinculados
             const updatePromises = dto.items.map(item => {
-                // Si la orden se crea, la válvula pasa a "Reparado" (ID estado 3).
-                const nuevo_estado = ESTADO_PRODUCTO_REPARADO; 
+                // Si la orden se crea, la válvula pasa a "Reparado".
+                const nuevo_estado = ESTADO_PRODUCTO.REPARADO;
 
                 const updateData = {
                     id_orden_reparacion: newOrderId,
@@ -69,11 +73,7 @@ class RepairOrderService {
             // Consolidar transacción
             await connection.commit();
 
-            return { 
-                success: true, 
-                message: "Orden de reparación creada exitosamente",
-                id_orden_reparacion: newOrderId 
-            };
+            return RepairOrderService.buildSaveResult(newOrderId, dto.es_cerrada, 'Orden de reparación creada exitosamente');
 
         } catch (error) {
             // Ante cualquier fallo en el lote de ejecución, revertimos los cambios para evitar datos huérfanos
@@ -111,7 +111,7 @@ class RepairOrderService {
         }
 
         // Regla de negocio crítica: una orden Cerrada es inmutable (Fail-Fast)
-        if (currentOrder.estado_orden_nombre === 'Cerrada') {
+        if (currentOrder.estado_orden_nombre === NOMBRE_ESTADO_ORDEN_CERRADA) {
             const error = new Error('No es posible modificar una Orden de Reparación que ya se encuentra Cerrada.');
             error.statusCode = 409;
             throw error;
@@ -128,7 +128,7 @@ class RepairOrderService {
         const newProductIds = dto.items.map(item => item.id_producto);
         const idsToUnlink = existingProductIds.filter(pid => !newProductIds.includes(pid));
 
-        const id_estado_orden = dto.es_cerrada ? 2 : 1;
+        const id_estado_orden = dto.es_cerrada ? ESTADO_ORDEN.CERRADA : ESTADO_ORDEN.BORRADOR;
         const fecha_cierre = dto.es_cerrada ? new Date() : null;
         const importe_total = dto.items.reduce((acc, item) => acc + Number(item.precio_final), 0);
 
@@ -148,7 +148,7 @@ class RepairOrderService {
                 const updateData = {
                     id_orden_reparacion: id,
                     precio_final: item.precio_final,
-                    nuevo_estado: ESTADO_PRODUCTO_REPARADO
+                    nuevo_estado: ESTADO_PRODUCTO.REPARADO
                 };
                 return Product.updateForRepairOrder(item.id_producto, updateData, connection);
             });
@@ -165,11 +165,7 @@ class RepairOrderService {
 
             await connection.commit();
 
-            return {
-                success: true,
-                message: "Orden de reparación actualizada exitosamente",
-                id_orden_reparacion: Number(id)
-            };
+            return RepairOrderService.buildSaveResult(Number(id), dto.es_cerrada, 'Orden de reparación actualizada exitosamente');
 
         } catch (error) {
             await connection.rollback();
@@ -283,6 +279,26 @@ class RepairOrderService {
     }
     
 
+
+    /**
+     * Arma el resultado de una operación de guardado (alta o modificación) de una orden.
+     * Si la orden quedó "Cerrada", informa que su importe pasó a la cuenta corriente del cliente
+     * (la vista `MovimientoCuenta` la computa sola, sin asientos adicionales); si es un borrador,
+     * no hay afectación contable.
+     * @param {number} idOrden - Identificador de la orden guardada.
+     * @param {boolean} esCerrada - Indica si la operación dejó la orden en estado "Cerrada".
+     * @param {string} mensajeBorrador - Mensaje a devolver cuando la orden no se cerró.
+     * @returns {{message: string, data: {id_orden_reparacion: number, contabilidad_actualizada: boolean}}}
+     */
+    static buildSaveResult(idOrden, esCerrada, mensajeBorrador) {
+        const contabilidad_actualizada = Boolean(esCerrada);
+        return {
+            message: contabilidad_actualizada
+                ? 'Orden de reparación cerrada e incorporada al estado de cuenta con éxito'
+                : mensajeBorrador,
+            data: { id_orden_reparacion: idOrden, contabilidad_actualizada }
+        };
+    }
 }
 
 module.exports = RepairOrderService;

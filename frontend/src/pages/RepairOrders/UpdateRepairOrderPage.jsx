@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import StatusBadge from '../../components/common/StatusBadge';
 import ConfirmationModal from '../../components/common/ConfirmationModal';
-import { fetchRepairOrderById, fetchProductsByClient, updateRepairOrder } from '../../services/repairOrder.service';
+import Toast from '../../components/common/Toast';
+import { apiGetRepairOrderById, apiGetProductsByClient, apiUpdateRepairOrder } from '../../services/repairOrder.service';
 
 const UpdateRepairOrderPage = () => {
     const navigate = useNavigate();
@@ -23,6 +24,7 @@ const UpdateRepairOrderPage = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
     const [message, setMessage] = useState(false);
+    const [toast, setToast] = useState(null);
     const [isError, setIsError] = useState(false);
     const [esCerrada, setEsCerrada] = useState(false);
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
@@ -33,8 +35,7 @@ const UpdateRepairOrderPage = () => {
         setIsError(false);
 
         try {
-            const response = await fetchRepairOrderById(id_orden);
-            const orderData = response.data ? response.data : response;
+            const orderData = await apiGetRepairOrderById(id_orden);
 
             setSelectedClient(orderData.cliente);
             setObservaciones(orderData.observaciones || '');
@@ -64,7 +65,7 @@ const UpdateRepairOrderPage = () => {
             // Orden en Borrador: se completa el catálogo con las válvulas disponibles del cliente
             const linkedIds = normalizedLinked.map(p => p.id_producto);
             const clientProducts = orderData.cliente
-                ? await fetchProductsByClient(orderData.cliente.id_cliente)
+                ? await apiGetProductsByClient(orderData.cliente.id_cliente)
                 : [];
 
             setAvailableProducts(clientProducts.filter(p => !linkedIds.includes(p.id_producto)));
@@ -176,12 +177,15 @@ const UpdateRepairOrderPage = () => {
                 items: itemsToSubmit
             };
 
-            const result = await updateRepairOrder(id_orden, payload);
+            const result = await apiUpdateRepairOrder(id_orden, payload);
 
-            setMessage(esCerradaIntent
-                ? ("Orden NRO " + result.id_orden_reparacion + " cerrada y actualizada con éxito.")
-                : ("Orden NRO " + result.id_orden_reparacion + " actualizada con éxito."));
-            setIsError(false);
+            // El aviso contable solo se muestra si el backend confirma que el cierre impactó en la cuenta corriente
+            if (result.contabilidad_actualizada) {
+                setToast(`Orden #${result.id_orden_reparacion} cerrada exitosamente. El movimiento ha sido incorporado a la cuenta corriente del cliente.`);
+            } else {
+                setMessage(`Orden NRO ${result.id_orden_reparacion} actualizada con éxito.`);
+                setIsError(false);
+            }
 
             await loadOrderData();
 
@@ -376,6 +380,8 @@ const UpdateRepairOrderPage = () => {
                             {message}
                         </div>
                     )}
+
+                    {toast && <Toast onClose={() => setToast(null)}>{toast}</Toast>}
 
                     {/* BOTONERA DE ACCIONES */}
                     <div className="ro-actions">

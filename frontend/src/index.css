@@ -670,6 +670,17 @@ body {
     @apply bg-red-50 border border-red-100 text-red-700;
   }
 
+  /* Componentes comunes (components/common): Toast */
+  .toast {
+    @apply fixed bottom-5 right-5 z-50 flex items-start gap-3 max-w-sm p-4 rounded-xl shadow-lg text-sm font-medium print:hidden;
+  }
+  .toast--success {
+    @apply bg-emerald-600 text-white;
+  }
+  .toast-close {
+    @apply text-white/80 hover:text-white text-lg leading-none;
+  }
+
   /* Componentes comunes (components/common): SummaryCard y PageHeader */
   .summary-card-grid {
     @apply grid grid-cols-1 md:grid-cols-3 gap-4;

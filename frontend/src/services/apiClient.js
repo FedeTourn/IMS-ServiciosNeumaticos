@@ -4,7 +4,7 @@ import { API_BASE_URL } from '../config';
  * Cliente HTTP compartido del frontend. Adjunta el token de sesion, normaliza los errores
  * del backend en `Error` con `statusCode` y desempaqueta el envoltorio `{ success, message, data }`.
  * Los servicios nuevos se construyen sobre este modulo; los existentes se migran de a uno.
- * Por ahora solo expone `apiGet`; los demas metodos se agregan cuando un servicio los necesite.
+ * Expone `apiGet`, `apiPost` y `apiPut`; los demas metodos se agregan cuando un servicio los necesite.
  */
 
 /**
@@ -17,10 +17,48 @@ import { API_BASE_URL } from '../config';
  * @returns {Promise<*>} El campo `data` de la respuesta, o el cuerpo completo con `fullBody`.
  * @throws {Error} Error con el mensaje del backend y `statusCode` con el estado HTTP.
  */
-export const apiGet = async (path, { params, fullBody = false } = {}) => {
-    const response = await fetch(`${API_BASE_URL}${path}${buildQueryString(params)}`, {
-        method: 'GET',
-        headers: buildHeaders()
+export const apiGet = (path, { params, fullBody = false } = {}) =>
+    sendRequest('GET', `${path}${buildQueryString(params)}`, { fullBody });
+
+/**
+ * Realiza una peticion POST autenticada al backend con cuerpo JSON.
+ * @param {string} path - Ruta relativa a `API_BASE_URL`.
+ * @param {Object} payload - Cuerpo de la peticion.
+ * @param {Object} [options] - Opciones de la peticion.
+ * @param {boolean} [options.fullBody=false] - Si es true devuelve el cuerpo completo de la respuesta.
+ * @returns {Promise<*>} El campo `data` de la respuesta, o el cuerpo completo con `fullBody`.
+ * @throws {Error} Error con el mensaje del backend y `statusCode` con el estado HTTP.
+ */
+export const apiPost = (path, payload, { fullBody = false } = {}) =>
+    sendRequest('POST', path, { payload, fullBody });
+
+/**
+ * Realiza una peticion PUT autenticada al backend con cuerpo JSON.
+ * @param {string} path - Ruta relativa a `API_BASE_URL`.
+ * @param {Object} payload - Cuerpo de la peticion.
+ * @param {Object} [options] - Opciones de la peticion.
+ * @param {boolean} [options.fullBody=false] - Si es true devuelve el cuerpo completo de la respuesta.
+ * @returns {Promise<*>} El campo `data` de la respuesta, o el cuerpo completo con `fullBody`.
+ * @throws {Error} Error con el mensaje del backend y `statusCode` con el estado HTTP.
+ */
+export const apiPut = (path, payload, { fullBody = false } = {}) =>
+    sendRequest('PUT', path, { payload, fullBody });
+
+/**
+ * Ejecuta la peticion HTTP y normaliza la respuesta o el error.
+ * @param {string} method - Metodo HTTP.
+ * @param {string} path - Ruta relativa a `API_BASE_URL`, con query string si corresponde.
+ * @param {Object} [options] - Opciones de la peticion.
+ * @param {Object} [options.payload] - Cuerpo JSON a enviar.
+ * @param {boolean} [options.fullBody=false] - Devuelve el cuerpo completo en lugar de `data`.
+ * @returns {Promise<*>} El campo `data` de la respuesta, o el cuerpo completo con `fullBody`.
+ * @throws {Error} Error con `statusCode` si la respuesta no es exitosa.
+ */
+const sendRequest = async (method, path, { payload, fullBody = false } = {}) => {
+    const response = await fetch(`${API_BASE_URL}${path}`, {
+        method,
+        headers: buildHeaders(),
+        ...(payload !== undefined && { body: JSON.stringify(payload) })
     });
     const body = await response.json().catch(() => ({}));
 

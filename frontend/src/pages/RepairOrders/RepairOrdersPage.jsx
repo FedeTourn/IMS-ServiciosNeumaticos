@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { fetchRepairOrders } from '../../services/repairOrder.service';
+import { apiGetRepairOrders } from '../../services/repairOrder.service';
 import { fetchClients } from '../../services/client.service';
 import StatusBadge from '../../components/common/StatusBadge';
 
@@ -39,7 +39,7 @@ const RepairOrdersPage = () => {
             setIsLoading(true);
             setError('');
             try {
-                const data = await fetchRepairOrders(filters);
+                const data = await apiGetRepairOrders(filters);
                 setOrders(data || []); 
             } catch (err) {
                 setError(`Error al recuperar las órdenes de reparación: ${err.message}`);
