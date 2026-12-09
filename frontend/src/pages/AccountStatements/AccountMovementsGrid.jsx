@@ -1,25 +1,46 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import MovementsTable from '../../components/common/MovementsTable';
 import Input from '../../components/common/Input';
 import Checkbox from '../../components/common/Checkbox';
 import Button from '../../components/common/Button';
 import Message from '../../components/common/Message';
-import { getMockAccountMovements } from './accountMovements.mock';
+import { apiGetAccountMovements } from '../../services/account.service';
 
 const BANNER_TEXT = "El saldo de cuenta corriente contempla únicamente Órdenes de Reparación en estado 'Cerrada' y Pagos en estado 'Aceptado'. Los movimientos en borrador o pendientes se muestran con fines informativos.";
 
 /**
  * Consulta de movimientos de cuenta de un cliente (Req. 34): selector de rango, interruptor para
  * mostrar los movimientos que no afectan el saldo (apagado por defecto) y la tabla de movimientos.
- * Por ahora usa datos de ejemplo (`accountMovements.mock.js`) hasta que exista el cliente de la API.
+ * @param {Object} props - Propiedades del componente.
+ * @param {number|string} props.clientId - Cliente cuyos movimientos se consultan.
  */
-const AccountMovementsGrid = () => {
+const AccountMovementsGrid = ({ clientId }) => {
     const [range, setRange] = useState(getLastMonthRange);
     const [appliedRange, setAppliedRange] = useState(range);
     const [showNonComputing, setShowNonComputing] = useState(false);
 
-    const { saldo_anterior, movimientos } = getMockAccountMovements(appliedRange);
-    const visibleMovements = showNonComputing ? movimientos : movimientos.filter((m) => m.computa_saldo);
+    const [data, setData] = useState(null);
+    const [error, setError] = useState(null);
+
+    useEffect(() => {
+        // Descarta la respuesta de un rango anterior que llegue tarde
+        let isStale = false;
+        const loadMovements = async () => {
+            try {
+                const response = await apiGetAccountMovements(clientId, appliedRange);
+                if (isStale) return;
+                setData(response);
+                setError(null);
+            } catch (err) {
+                if (!isStale) setError(err.message);
+            }
+        };
+        loadMovements();
+        return () => { isStale = true; };
+    }, [clientId, appliedRange]);
+
+    const movements = data?.movimientos ?? [];
+    const visibleMovements = showNonComputing ? movements : movements.filter((m) => m.computa_saldo);
 
     const handleRangeChange = (field) => (event) =>
         setRange((prev) => ({ ...prev, [field]: event.target.value }));
@@ -44,14 +65,19 @@ const AccountMovementsGrid = () => {
 
             <Message>{BANNER_TEXT}</Message>
 
-            <MovementsTable
-                movements={visibleMovements}
-                openingBalance={saldo_anterior}
-                openingDate={appliedRange.fecha_desde}
-            />
+            {error && <Message variant="error">{error}</Message>}
+            {!data && !error && <Message>Cargando movimientos...</Message>}
 
-            {visibleMovements.length === 0 && (
-                <p className="section-hint">{buildEmptyHint(movimientos.length)}</p>
+            {data && !error && (
+                <MovementsTable
+                    movements={visibleMovements}
+                    openingBalance={data.saldo_anterior}
+                    openingDate={data.periodo.fecha_desde}
+                />
+            )}
+
+            {data && !error && visibleMovements.length === 0 && (
+                <p className="section-hint">{buildEmptyHint(data.movimientos.length)}</p>
             )}
         </section>
     );
@@ -76,6 +102,8 @@ function getLastMonthRange() {
     const today = new Date();
     const monthAgo = new Date(today);
     monthAgo.setMonth(monthAgo.getMonth() - 1);
+    // Si ese dia no existe en el mes anterior (31 de marzo), usa el ultimo dia de ese mes
+    if (monthAgo.getDate() !== today.getDate()) monthAgo.setDate(0);
     return { fecha_desde: toIsoDate(monthAgo), fecha_hasta: toIsoDate(today) };
 }
 

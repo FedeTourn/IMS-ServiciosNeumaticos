@@ -231,6 +231,16 @@ Lista cronológica de lo que el autor confirmó u ordenó. Cada decisión lleva 
 - **Descartado:** el banner que remitía al listado de clientes; sumar sobre las tablas `OrdenReparacion` y `Pago` como hace el resumen de un cliente.
 - **Fuente:** [autor].
 
+### D45. Un solo juego de archivos para la cuenta corriente
+- **Decisión:** ruta, controlador, servicio, modelo y cliente del frontend se llaman `account` (`Account.js`, `account.service.js`, `account.controller.js`, `account.routes.js`). El resumen y los movimientos trabajan sobre los mismos datos.
+- **Descartado:** un juego de archivos por consulta (`accountSummary`, `accountMovement`); unificar solo las capas externas dejando separados servicios y modelos.
+- **Fuente:** [autor].
+
+### D46. Saldo progresivo de los movimientos (Req. 34)
+- **Decisión:** lo calcula el servicio a partir de `getFirmBalanceBefore`, que se reutiliza en el Req. 30. El período por defecto es el último mes y, si falta una fecha, se completa. La grilla no permite ordenar por columna (excepción a D43), porque el saldo depende del orden cronológico.
+- **Descartado:** función de ventana en SQL.
+- **Fuente:** [autor].
+
 ## Sesión de destilación (aclaraciones del autor)
 
 - Las válvulas de una orden en 'Borrador' pasan a 'Reparado' porque, si están para incluirse, ya fueron reparadas. [autor]

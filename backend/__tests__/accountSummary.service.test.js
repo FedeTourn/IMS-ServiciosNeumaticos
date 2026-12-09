@@ -1,9 +1,9 @@
-const AccountSummaryService = require('../src/services/accountSummary.service');
+const AccountSummaryService = require('../src/services/account.service');
 const Client = require('../src/models/Client');
-const AccountSummary = require('../src/models/AccountSummary');
+const AccountSummary = require('../src/models/Account');
 
 jest.mock('../src/models/Client');
-jest.mock('../src/models/AccountSummary');
+jest.mock('../src/models/Account');
 
 describe('AccountSummaryService Unit Tests', () => {
     beforeEach(() => {

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { apiGetAccountsSummary } from '../../services/accountSummary.service';
+import { apiGetAccountsSummary } from '../../services/account.service';
 import PageHeader from '../../components/common/PageHeader';
 import SummaryCard from '../../components/common/SummaryCard';
 import SearchInput from '../../components/common/SearchInput';

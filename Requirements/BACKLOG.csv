@@ -33,7 +33,7 @@ Nro.,Requerimiento,Descripción,Épica / Funcionalidad,Complejidad,Esfuerzo,Ince
 32,Modificación pago,El sistema debe permitir la modificación de la información asociada a los pagos registrados.,Gestión Administrativa/Contable,Media,Alto,Baja,5,2,TRUE,FALSE,FALSE
 33,Creación movimiento de cuenta,"El sistema debe registrar automáticamente en el estado de cuenta de cada cliente las órdenes de reparación asociadas.
 El sistema debe asociar los pagos realizados por los clientes a su estado de cuenta de forma automática.",Gestión Administrativa/Contable,Alta,Media,Media,5,2,TRUE,FALSE,FALSE
-34,Consulta movimientos de cuenta,El sistema debe permitir consultar en cualquier momento el listado de movimientos (órdenes de reparación y pagos) correspondientes a un cliente.,Gestión Administrativa/Contable,Baja,Media,Baja,3,2,FALSE,FALSE,FALSE
+34,Consulta movimientos de cuenta,El sistema debe permitir consultar en cualquier momento el listado de movimientos (órdenes de reparación y pagos) correspondientes a un cliente.,Gestión Administrativa/Contable,Baja,Media,Baja,3,2,TRUE,FALSE,FALSE
 35,Modificación movimientos de cuenta,"En caso de que se realicen modificaciones de Órdenes de reparación o Pagos, el sistema debe actualizar de forma automática los movimientos de cuenta asociados.",Gestión Administrativa/Contable,Baja,Media,Media,3,2,FALSE,FALSE,FALSE
 36,Envío automático de Comprobantes de Recepción,"El sistema deberá permitir al usuario el envío automático de correos electrónicos a los clientes cuando se registre un nuevo Comprobante de Recepción asociado a dicho cliente.
 El correo electrónico deberá incluir como mínimo:

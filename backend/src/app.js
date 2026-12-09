@@ -14,7 +14,7 @@ const priceRoutes = require('./routes/price.routes');
 const receiptRoutes = require('./routes/receipt.routes');
 const repairOrderRoutes = require('./routes/repairOrder.routes');
 const paymentRoutes = require('./routes/payment.routes');
-const accountSummaryRoutes = require('./routes/accountSummary.routes');
+const accountRoutes = require('./routes/account.routes');
 
 // Esto va despues de todas las importaciones porque "levanta" la app express
 const app = express();
@@ -34,7 +34,7 @@ app.use('/api/prices', priceRoutes);
 app.use('/api/receipts', receiptRoutes);
 app.use('/api/repair-orders', repairOrderRoutes);
 app.use('/api/payments', paymentRoutes);
-app.use('/api/accounts', accountSummaryRoutes);
+app.use('/api/accounts', accountRoutes);
 
 // --- RUTAS DE DIAGNÓSTICO ---
 app.get('/', (req, res) => {

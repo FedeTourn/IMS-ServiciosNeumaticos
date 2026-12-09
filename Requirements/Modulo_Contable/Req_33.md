@@ -1,6 +1,6 @@
 **Requerimiento 33: Creación movimiento de cuenta**
 
-**Estado de implementación:** implementado y probado. Vista `MovimientoCuenta` creada en las bases de desarrollo y de test e incluida en `migracion_taller.sql`, modelo `AccountMovement.findByClientAndDateRange` y servicio `AccountMovementService.getMovementsByClient`, con pruebas unitarias (`accountMovement.service.test.js`) y contra la base de test (`accountMovement.db.test.js`). Los subrequerimientos 33.1, 33.2 y 33.3 se tratan por separado.
+**Estado de implementación:** implementado y probado. Vista `MovimientoCuenta` creada en las bases de desarrollo y de test e incluida en `migracion_taller.sql`, modelo `Account.findByClientAndDateRange` y servicio `AccountService.getMovementsByClient`, con pruebas unitarias (`accountMovement.service.test.js`) y contra la base de test (`accountMovement.db.test.js`). Los subrequerimientos 33.1, 33.2 y 33.3 se tratan por separado.
 
 ### Resumen del Requerimiento
 
@@ -13,10 +13,10 @@ El objetivo central de este requerimiento es resolver la consolidación del esta
 * **Base de Datos (Vista `MovimientoCuenta`):** Centraliza la consolidación contable virtual mediante una sentencia SQL `UNION ALL` entre las tablas relacionales `OrdenReparacion` y `Pago`. Expone una estructura homogénea con metadatos de auditoría, identificadores de comprobantes de origen y la columna proyectada `computa_saldo` generada dinámicamente según el estado del documento.
 
 
-* **Model (`AccountMovement.js`):** Actúa como abstracción de acceso a datos sobre la vista relacional `MovimientoCuenta`. Provee el método de lectura parametrizada `findByClientAndDateRange(id_cliente, filters)` para consultar movimientos de cuenta corriente filtrando de manera eficiente por cliente y períodos de tiempo (`fecha_desde`, `fecha_hasta`).
+* **Model (`Account.js`):** Actúa como abstracción de acceso a datos sobre la vista relacional `MovimientoCuenta`. Provee el método de lectura parametrizada `findByClientAndDateRange(id_cliente, filters)` para consultar movimientos de cuenta corriente filtrando de manera eficiente por cliente y períodos de tiempo (`fecha_desde`, `fecha_hasta`).
 
 
-* **Service (`accountMovement.service.js`):** Orquesta el consumo de los movimientos unificados desde el modelo. Su responsabilidad es validar la existencia del cliente, asegurar la coherencia cronológica de los rangos de fechas suministrados y aislar el cómputo de balance financiero entre débitos y créditos firmes para su consumo por requerimientos dependientes.
+* **Service (`account.service.js`):** Orquesta el consumo de los movimientos unificados desde el modelo. Su responsabilidad es validar la existencia del cliente, asegurar la coherencia cronológica de los rangos de fechas suministrados y aislar el cómputo de balance financiero entre débitos y créditos firmes para su consumo por requerimientos dependientes.
 
 
 
@@ -102,11 +102,11 @@ El objetivo central de este requerimiento es resolver la consolidación del esta
 
 
 
-#### 1. Capa de Datos (`backend/src/models/AccountMovement.js`) (hecha)
+#### 1. Capa de Datos (`backend/src/models/Account.js`) (hecha)
 
 > **Implementado:** `findByClientAndDateRange(clientId, { fecha_desde, fecha_hasta_exclusiva })` filtra primero por `id_cliente`, aplica `fecha_movimiento >= fecha_desde` y `fecha_movimiento < fecha_hasta_exclusiva` (el día siguiente a `fecha_hasta`, calculado por el servicio), y ordena en forma **ascendente** (no descendente como dice la tarea 1.3), porque el saldo progresivo del Req. 34 necesita la cronología directa; el desempate es por tipo de movimiento y número de comprobante. Devuelve `fecha_movimiento` como texto `YYYY-MM-DD` y agrega `detalle` para los pagos (banco y número si el medio es diferido, nombre del medio en los demás casos; `NULL` en las órdenes) mediante `LEFT JOIN` a `Pago`, `MedioPago` y `Banco`.
 
-* **Tarea 1.1:** Crear el archivo de persistencia `AccountMovement.js` configurado sobre el pool de base de datos `{ pool: db }`.
+* **Tarea 1.1:** Crear el archivo de persistencia `Account.js` configurado sobre el pool de base de datos `{ pool: db }`.
 
 
 * **Tarea 1.2:** Implementar el método `findByClientAndDateRange(id_cliente, dateRange = {})` sobre la vista `MovimientoCuenta`.
@@ -116,11 +116,11 @@ El objetivo central de este requerimiento es resolver la consolidación del esta
 
 
 
-#### 2. Capa de Lógica de Negocio (`backend/src/services/accountMovement.service.js`) (hecha)
+#### 2. Capa de Lógica de Negocio (`backend/src/services/account.service.js`) (hecha)
 
-> **Implementado:** `AccountMovementService.getMovementsByClient(clientId, { fecha_desde, fecha_hasta })`. Ambas fechas son opcionales; se valida formato `YYYY-MM-DD` y existencia en el calendario (`2026-13-40` y `2026-02-30` dan 400), y `fecha_desde <= fecha_hasta` (400). El rango es inclusivo en los dos extremos: `fecha_hasta` se convierte en el día siguiente como límite exclusivo, resolviendo cambios de mes y de año. Un cliente inexistente da 404; un cliente inactivo sigue siendo consultable (igual que en el Req. 29). Se normalizan `monto` (número) y `computa_saldo` (booleano).
+> **Implementado:** `AccountService.getMovementsByClient(clientId, { fecha_desde, fecha_hasta })`. Ambas fechas son opcionales; se valida formato `YYYY-MM-DD` y existencia en el calendario (`2026-13-40` y `2026-02-30` dan 400), y `fecha_desde <= fecha_hasta` (400). El rango es inclusivo en los dos extremos: `fecha_hasta` se convierte en el día siguiente como límite exclusivo, resolviendo cambios de mes y de año. Un cliente inexistente da 404; un cliente inactivo sigue siendo consultable (igual que en el Req. 29). Se normalizan `monto` (número) y `computa_saldo` (booleano).
 
-* **Tarea 2.1:** Crear `accountMovement.service.js` e implementar la función `getMovementsByClient(id_cliente, queryFilters)`.
+* **Tarea 2.1:** Crear `account.service.js` e implementar la función `getMovementsByClient(id_cliente, queryFilters)`.
 
 
 * **Tarea 2.2 (Validaciones de Dominio):**
@@ -130,7 +130,7 @@ El objetivo central de este requerimiento es resolver la consolidación del esta
 * Validar que los parámetros temporales `fecha_desde` y `fecha_hasta` posean formatos válidos y que la fecha de inicio no sea posterior a la de cierre; si fallan, arrojar `HTTP 400 Bad Request`.
 
 
-* **Tarea 2.3:** Sanitizar el objeto de fechas y delegar la consulta a `AccountMovement.findByClientAndDateRange`.
+* **Tarea 2.3:** Sanitizar el objeto de fechas y delegar la consulta a `Account.findByClientAndDateRange`.
 
 
 * **Tarea 2.4:** Normalizar los datos devueltos mapeando el DTO plano con casteo seguro de números (`Number(monto)`) y booleanos (`Boolean(computa_saldo)`) para preservar la integridad de tipos en la serialización JSON hacia capas superiores.

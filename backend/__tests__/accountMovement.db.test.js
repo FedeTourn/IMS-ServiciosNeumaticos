@@ -1,4 +1,6 @@
-const AccountMovementService = require('../src/services/accountMovement.service');
+const request = require('supertest');
+const app = require('../src/app');
+const AccountMovementService = require('../src/services/account.service');
 const { pool: db } = require('../src/config/db.config');
 
 // Requiere que la vista `MovimientoCuenta` exista en la base de test (ver script de la vista).
@@ -109,5 +111,30 @@ describe('Movimientos de cuenta (vista MovimientoCuenta) - Pruebas contra la bas
         const result = await AccountMovementService.getMovementsByClient(2);
 
         expect(result.map((m) => m.id_movimiento_origen)).toEqual(['OR-4', 'PAG-3']);
+    });
+
+    describe('GET /api/accounts/:clientId/movements', () => {
+        it('debe devolver el saldo anterior y el saldo acumulado de cada movimiento del período', async () => {
+            const res = await request(app)
+                .get('/api/accounts/1/movements?fecha_desde=2026-11-07&fecha_hasta=2026-11-30');
+
+            expect(res.statusCode).toBe(200);
+            expect(res.body.success).toBe(true);
+            expect(res.body.data.cliente).toEqual({ id_cliente: 1, nombre: 'Cliente Con Movimientos' });
+            expect(res.body.data.saldo_anterior).toBe(480000);
+            expect(res.body.data.movimientos.map((m) => m.id_movimiento_origen)).toEqual(['PAG-1', 'PAG-2', 'OR-2', 'OR-3']);
+            expect(res.body.data.movimientos.map((m) => m.saldo_acumulado)).toEqual([180000, 180000, 180000, 180000]);
+        });
+
+        it.each([
+            ['/api/accounts/abc/movements', 400],
+            ['/api/accounts/1/movements?fecha_desde=2026-11-10&fecha_hasta=2026-11-01', 400],
+            ['/api/accounts/9999/movements', 404]
+        ])('debe rechazar %s con %i', async (url, status) => {
+            const res = await request(app).get(url);
+
+            expect(res.statusCode).toBe(status);
+            expect(res.body.success).toBe(false);
+        });
     });
 });

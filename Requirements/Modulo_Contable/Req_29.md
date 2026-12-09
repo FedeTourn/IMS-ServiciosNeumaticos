@@ -10,13 +10,13 @@ Permitir la consulta del saldo firme actual y los totales agregados (débitos co
 
 ### Backend
 
-* **Model (`AccountSummary.js`):** Consulta agregada (no fila por fila) sobre `OrdenReparacion` y `Pago`, filtrando por `id_cliente`, sumando montos por estado sin necesidad de window function — es una agregación simple, no una serie cronológica.
-* **Service (`accountSummary.service.js`):** Valida existencia del cliente y estructura el DTO con los tres valores agregados.
-* **Controller (`accountSummary.controller.js`):** Expone `GET /api/accounts/:clientId/summary`.
+* **Model (`Account.js`):** Consulta agregada (no fila por fila) sobre `OrdenReparacion` y `Pago`, filtrando por `id_cliente`, sumando montos por estado sin necesidad de window function — es una agregación simple, no una serie cronológica.
+* **Service (`account.service.js`):** Valida existencia del cliente y estructura el DTO con los tres valores agregados.
+* **Controller (`account.controller.js`):** Expone `GET /api/accounts/:clientId/summary`.
 
 ### Frontend
 
-* **Integración API (`accountSummary.service.js`):** Función `apiGetAccountSummary(clientId)` vía `fetch`.
+* **Integración API (`account.service.js`):** Función `apiGetAccountSummary(clientId)` vía `fetch`.
 * **UI (integrada en `AccountStatementPage.jsx`, bloque superior):** Panel de tarjetas (Total Débitos Confirmados, Total Cobrado, Saldo Firme Actual). Sin grilla, sin banner.
 
 ---
@@ -30,23 +30,23 @@ Permitir la consulta del saldo firme actual y los totales agregados (débitos co
 
 ### Desglose Atómico de Tareas (WBS)
 
-#### 1. Capa de Datos (`backend/src/models/AccountSummary.js`) (hecha)
+#### 1. Capa de Datos (`backend/src/models/Account.js`) (hecha)
 * **Tarea 1.1:** Implementar `getSummaryByClient(id_cliente, { estadoOrden, estadoPago })`, con dos sumas independientes ejecutadas en paralelo: `SUM(importe_total) FROM OrdenReparacion WHERE id_cliente = ?` filtrando por estado "Cerrada", y `SUM(monto) FROM Pago WHERE id_cliente = ?` filtrando por estado "Aceptado". El estado se filtra por descripción (join con `EstadoOrdenReparacion` y `EstadoPago`), no por IDs fijos, y los nombres de estado los define el servicio. La columna de la orden es `importe_total` (según `migracion_taller.sql`). Un cliente sin movimientos devuelve ambos totales en 0 (`COALESCE`).
 
-#### 2. Capa de Lógica de Negocio (`backend/src/services/accountSummary.service.js`) (hecha)
+#### 2. Capa de Lógica de Negocio (`backend/src/services/account.service.js`) (hecha)
 * **Tarea 2.1:** Implementar `getSummary(clientId)`.
 * **Tarea 2.2 (Validación de Entidad):** Verificar existencia del cliente vía `Client.findById(clientId)`; si no existe, `HTTP 404 Not Found`. Un cliente dado de baja (inactivo) sigue siendo consultable, porque su historial contable no desaparece al desactivarlo.
 * **Tarea 2.3:** Calcular `total_debitos_confirmados`, `total_creditos_confirmados`, `saldo_firme_actual` (redondeado a centavos).
 * **Tarea 2.4:** Estructurar el DTO de salida (solo estos tres valores + datos de cabecera del cliente).
 
 #### 3. Capa de Exposición (hecha)
-* **Tarea 3.1:** Crear `accountSummary.controller.js`, método `handleGetSummary(req, res)`.
+* **Tarea 3.1:** Crear `account.controller.js`, método `handleGetSummary(req, res)`.
 * **Tarea 3.2:** `try/catch` con códigos semánticos (`200`, `400`, `404`, `500`).
-* **Tarea 3.3:** Declarar `GET /api/accounts/:clientId/summary` en `accountSummary.routes.js`.
+* **Tarea 3.3:** Declarar `GET /api/accounts/:clientId/summary` en `account.routes.js`.
 * **Tarea 3.4:** Registrar el router en `app.js`.
 
 #### 4. Capa de Integración Frontend (hecha)
-* **Tarea 4.1:** Crear `frontend/src/services/accountSummary.service.js` sobre `frontend/src/services/apiClient.js` (nuevo; por ahora solo `apiGet`). Durante el desarrollo de la UI devolvió datos de ejemplo mediante la constante `USE_MOCK`, hoy en `false`.
+* **Tarea 4.1:** Crear `frontend/src/services/account.service.js` sobre `frontend/src/services/apiClient.js`.
 * **Tarea 4.2:** Implementar `apiGetAccountSummary(clientId)`.
 
 #### 5. Capa de Presentación (hecha)

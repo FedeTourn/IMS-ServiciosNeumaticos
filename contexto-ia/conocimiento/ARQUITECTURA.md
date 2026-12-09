@@ -28,7 +28,7 @@ Rutas registradas en `app.js`: `/api/auth`, `/api/clients`, `/api/products`, `/a
 | Precios por categoría | `price`, `PriceCategory` | Implementado [B] |
 | Órdenes de reparación | `repairOrder`, `RepairOrder` | Implementado [B] |
 | Pagos | `payment`, `Payment` | Implementado [B] |
-| Estados de cuenta y liquidaciones | `accountSummary` (ruta, controlador, servicio y modelo `AccountSummary`; `GET /api/accounts/:clientId/summary`); `accountMovement.service` y modelo `AccountMovement` sobre la vista `MovimientoCuenta` (sin endpoint propio) | Req. 29 y 33 implementados. Pendiente: Req. 30, 34 (backend), 35 [B]; `/estados-cuenta/:id_cliente` muestra el resumen y `/estados-cuenta` un banner (D35) [repo] |
+| Estados de cuenta y liquidaciones | `account` (ruta, controlador, servicio y modelo `Account`, sobre las tablas de origen y la vista `MovimientoCuenta`); `GET /api/accounts/summary`, `/:clientId/summary` y `/:clientId/movements` | Req. 29, 33 y 34 implementados. Pendiente: Req. 30 y 35 [B]; `/estados-cuenta/:id_cliente` muestra el resumen y los movimientos, y `/estados-cuenta` el estado de todos los clientes (D44) [repo] |
 | Repuestos, productos nuevos, proveedores, notificaciones, importaciones | (no existe) | Req. 36-59: sin implementar o Descartados [B]; `ConfigurationPage` tiene un botón «Gestionar Proveedores» sin acción [repo] |
 
 ## Flujo principal de negocio

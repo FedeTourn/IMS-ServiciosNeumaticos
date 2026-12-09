@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { apiGetAccountSummary } from '../../services/accountSummary.service';
+import { apiGetAccountSummary } from '../../services/account.service';
 import PageHeader from '../../components/common/PageHeader';
 import SummaryCard from '../../components/common/SummaryCard';
 import Message from '../../components/common/Message';
@@ -45,7 +45,7 @@ const AccountStatementPage = () => {
             {isLoading && <Message>Cargando estado de cuenta...</Message>}
             {error && <Message variant="error">{error}</Message>}
             {summary && !isLoading && <SummaryCards summary={summary} />}
-            {summary && !isLoading && <AccountMovementsGrid />}
+            {summary && !isLoading && <AccountMovementsGrid clientId={id_cliente} />}
         </div>
     );
 };

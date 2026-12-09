@@ -17,7 +17,7 @@ En esta iteración la liquidación **no se persiste**: se calcula y se muestra e
 
 * **Controller (`settlement.controller.js`):** expone `GET /api/accounts/:clientId/settlement?fecha_desde=YYYY-MM-DD&fecha_hasta=YYYY-MM-DD`.
 * **Service (`settlement.service.js`):** valida cliente y rango, arma el saldo inicial, calcula el saldo progresivo fila por fila y devuelve el DTO de la liquidación con el listado de movimientos excluidos para el banner.
-* **Model (`AccountMovement.js`, ya definido en el Req. 33):** se agregan consultas sobre la vista `MovimientoCuenta` para (a) el saldo firme acumulado anterior a una fecha, (b) los movimientos firmes dentro de un rango y (c) todos los movimientos no firmes del cliente, que el servicio clasifica para el banner.
+* **Model (`Account.js`, ya definido en los Req. 29, 33 y 34):** se agregan consultas sobre la vista `MovimientoCuenta` para (a) el saldo firme acumulado anterior a una fecha, (b) los movimientos firmes dentro de un rango y (c) todos los movimientos no firmes del cliente, que el servicio clasifica para el banner.
 
 ---
 
@@ -84,8 +84,8 @@ En esta iteración la liquidación **no se persiste**: se calcula y se muestra e
 * **Tarea 4.4:** obtener los movimientos no firmes del cliente y clasificarlos por fecha en `en_periodo` y `anteriores` para el banner de 30.2; en `anteriores` conservar solo los accionables (órdenes "Borrador", pagos "Borrador" o "Pendiente de acreditación") y descartar los posteriores a `fecha_hasta`.
 * **Tarea 4.5:** estructurar el DTO según el contrato definido en la UI.
 
-#### 5. Capa de Datos (`backend/src/models/AccountMovement.js`)
-* **Tarea 5.1:** `getFirmBalanceBefore(id_cliente, fecha)`: `SUM(CASE WHEN tipo_movimiento = 'DEBITO' THEN monto ELSE -monto END)` sobre `MovimientoCuenta` con `computa_saldo = true` y `fecha_movimiento < ?`; devuelve 0 si no hay filas.
+#### 5. Capa de Datos (`backend/src/models/Account.js`)
+* **Tarea 5.1 (hecha en el Req. 34):** `getFirmBalanceBefore(id_cliente, fecha)` ya existe. Distingue débitos por `id_orden_reparacion`, no por `tipo_movimiento` (la comparación de ese texto falla por collation), y devuelve 0 si no hay filas.
 * **Tarea 5.2:** `findFirmByClientAndDateRange(id_cliente, fechaDesde, fechaHasta)`: `computa_saldo = true` y `fecha_movimiento >= ?` y `fecha_movimiento < fechaHasta + 1 día`, ordenado por `fecha_movimiento ASC, id_movimiento_origen ASC`.
 * **Tarea 5.3:** `findNonFirmByClient(id_cliente)`: `computa_saldo = false`, sin filtro de fechas, ordenado por `fecha_movimiento ASC`; el servicio los clasifica (período / anteriores).
 
@@ -97,7 +97,7 @@ En esta iteración la liquidación **no se persiste**: se calcula y se muestra e
 ### Advertencia de Arquitectura
 
 1. **Dependencia del Req. 33 (ya aplicada en `Req_33.md`):** la vista `MovimientoCuenta` define para las órdenes `COALESCE(fecha_cierre, fecha_creacion) AS fecha_movimiento` y sus índices contemplan `fecha_cierre`. El Req. 34 y el Req. 35 heredan este cambio: una orden en "Borrador" se ubica por su fecha de creación y, al cerrarse, salta a su fecha de cierre.
-2. **El saldo progresivo del Req. 34 no sirve tal cual:** su `SUM(...) OVER (...)` acumula solo sobre las filas que devuelve la consulta, así que filtrar por fechas deja de arrancar en el saldo real. Por eso este requerimiento calcula el saldo inicial aparte y el progresivo en el servicio.
+2. **Saldo progresivo compartido con el Req. 34:** el saldo inicial se calcula aparte (`getFirmBalanceBefore`) y el progresivo en el servicio (`AccountService.addRunningBalance`).
 3. **Impacto en el Req. 38 (envío por mail de liquidaciones):** al no persistirse la liquidación, el Req. 38 no tendría un documento "creado" al cual engancharse. Se resuelve cuando se decida persistir las liquidaciones; hasta entonces el 38 queda bloqueado.
 
 ---
@@ -106,11 +106,11 @@ En esta iteración la liquidación **no se persiste**: se calcula y se muestra e
 
 Siguiendo las dos modalidades de prueba establecidas en `backend/__tests__/` (pruebas unitarias de servicio con mocks vía `jest.mock`, y pruebas de integración con `supertest` contra la base de datos real `DB_NAME_TEST`), se cubren los siguientes casos para la liquidación. Los de integración requieren que la vista `MovimientoCuenta` (Req. 33) exista en `DB_NAME_TEST`.
 
-* **`settlement.service.test.js` (unitario, mockeando `AccountMovement` y `Client` con `jest.mock`):**
+* **`settlement.service.test.js` (unitario, mockeando `Account` y `Client` con `jest.mock`):**
   * `getSettlement` debe lanzar `404` si `Client.findById` no encuentra el cliente.
   * `getSettlement` debe lanzar `400` si falta `fecha_desde` o `fecha_hasta`, si alguna tiene un formato inválido (por ejemplo `2026-13-40` o `abc`) y si `fecha_desde` es posterior a `fecha_hasta`.
   * `getSettlement` debe aceptar `fecha_desde` igual a `fecha_hasta` (período de un solo día).
-  * `getSettlement` debe tomar el `saldo_inicial` de `AccountMovement.getFirmBalanceBefore` invocado con `fecha_desde`, y arrancar el saldo progresivo desde ese valor (por ejemplo: saldo inicial 1000, una orden de 500 y un pago de 200 deben producir saldos progresivos 1500 y 1300).
+  * `getSettlement` debe tomar el `saldo_inicial` de `Account.getFirmBalanceBefore` invocado con `fecha_desde`, y arrancar el saldo progresivo desde ese valor (por ejemplo: saldo inicial 1000, una orden de 500 y un pago de 200 deben producir saldos progresivos 1500 y 1300).
   * `getSettlement` debe calcular `total_debitos`, `total_creditos` y `saldo_final = saldo_inicial + total_debitos − total_creditos`.
   * `getSettlement` debe devolver `saldo_final` igual a `saldo_inicial` y `movimientos` vacío cuando el período no tiene movimientos firmes.
   * `getSettlement` debe usar `saldo_inicial = 0` cuando el modelo no devuelve saldo previo (cliente sin historial).
