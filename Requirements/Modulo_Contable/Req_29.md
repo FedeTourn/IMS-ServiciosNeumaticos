@@ -1,6 +1,6 @@
 **Requerimiento 29: Estado de cuenta**
 
-**Estado de implementación:** resumen por cliente implementado y verificado en todas sus capas (UI, integración, ruta, controlador, servicio y modelo), con pruebas unitarias (`accountSummary.service.test.js`) y de integración (`accountSummary.api.test.js`) aprobadas. Pendiente solo la extensión "consulta de todos los clientes" (ver más abajo).
+**Estado de implementación:** implementado y verificado en todas sus capas (UI, integración, ruta, controlador, servicio y modelo), incluida la consulta de todos los clientes, con pruebas unitarias (`accountSummary.service.test.js`) y de integración (`accountSummary.api.test.js`) aprobadas.
 
 ### Resumen del Requerimiento
 
@@ -72,18 +72,42 @@ Errores: `400` si el identificador no es un entero positivo, `404` si el cliente
 
 ### Acceso desde la UI (decisión del autor)
 
-El estado de cuenta de un cliente se abre con un botón "Cuenta" en la columna Acciones del listado de clientes, que navega a `/estados-cuenta/:id_cliente`. La ruta `/estados-cuenta` (Sidebar) muestra un banner informativo: "Para ver el estado de cuenta de un cliente, ingresá desde el listado de clientes con el botón Cuenta".
+El estado de cuenta de un cliente se abre con un botón "Cuenta" en la columna Acciones del listado de clientes, que navega a `/estados-cuenta/:id_cliente`. La ruta `/estados-cuenta` (Sidebar) muestra la consulta de todos los clientes, desde cuya tabla también se abre el estado de cuenta de cada uno con el botón "Ver".
 
-### Extensión pendiente: consulta de todos los clientes
+### Consulta de todos los clientes
 
-Queda registrada como extensión de este requerimiento, sin implementar y no necesaria por ahora:
+**Pantalla (`AccountStatementsPage.jsx`):** tarjetas con los totales generales, buscador por nombre (`SearchInput`) y tabla por cliente (`DataTable`) con columnas ordenables: Cliente, Débitos, Cobrado y Saldo.
 
-* Tarjetas con los totales de todos los clientes (mismo formato que las tarjetas de este requerimiento).
-* Tabla que muestre cómo impacta cada cliente en el saldo (mismo formato de grilla que el Req. 34).
-* Requiere una consulta agregada por cliente (`GROUP BY id_cliente`) y definir filtros y orden; hoy no existe.
+**API:** `GET /api/accounts/summary?search=&sort_by=&sort_order=`
+
+| Parámetro | Valores | Por defecto |
+|---|---|---|
+| `search` | parte del nombre del cliente | sin filtro |
+| `sort_by` | `nombre`, `total_debitos`, `total_creditos`, `saldo` | `saldo` |
+| `sort_order` | `ASC`, `DESC` | `DESC` |
+
+Responde `200 { success, data }` con:
+
+```json
+{
+  "totales": { "total_debitos_confirmados": 845000.00, "total_creditos_confirmados": 320000.00, "saldo_firme_actual": 525000.00 },
+  "clientes": [
+    { "id_cliente": 1, "nombre": "Agroservicios del Litoral S.A.", "total_debitos_confirmados": 695000.00, "total_creditos_confirmados": 300000.00, "saldo_firme_actual": 395000.00 }
+  ]
+}
+```
+
+**Reglas:**
+
+* Aparecen solo los clientes con algún movimiento que computa saldo, incluidos los inactivos.
+* Los totales suman a todos los clientes, sin importar la búsqueda.
+* Un valor de orden no permitido usa el orden por defecto, sin error.
+* Las sumas se leen de la vista `MovimientoCuenta` (`computa_saldo`), distinguiendo débitos y créditos por `id_orden_reparacion` e `id_pago`.
 
 ---
 
 ### Advertencia de Arquitectura
 
-**Performance despreciable:** al ser una agregación directa (`SUM` con `WHERE`, sin `JOIN` cruzado ni función de ventana), esta consulta es sensiblemente más liviana que la del Req. 34, es la que conviene reutilizar en el listado masivo de clientes, nunca la vista completa de movimientos.
+**Dos fuentes para el saldo:** el resumen de un cliente es una agregación directa sobre `OrdenReparacion` y `Pago`; el listado de todos los clientes agrupa en una sola consulta sobre la vista `MovimientoCuenta`, la misma fuente de los movimientos (Req. 34) y la liquidación (Req. 30). La regla de qué computa está por eso definida dos veces (en la vista y en `ESTADOS_COMPUTABLES` del servicio): si cambia, hay que actualizar ambas.
+
+**Rendimiento:** la vista usa `UNION ALL`, por lo que el costo del listado general crece con el total de movimientos, incluidos los que no computan. Se considera aceptable para el volumen del taller (no se midió). Si el listado se volviera lento, la alternativa es agregar sobre las tablas de origen; no debe repetirse el resumen cliente por cliente.

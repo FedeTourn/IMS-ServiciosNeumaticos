@@ -35,6 +35,7 @@ Fuentes: ver `FUENTES.md`. [repo] indica verificado en el código.
 - Códigos: 200/201 éxito, 400 datos inválidos, 404 no encontrado, 409 conflicto de estado, 500 error interno con mensaje genérico (sin exponer trazas). [M1, M2, M4]
 - Forma de respuesta: `{ success, message, data }` en los controladores nuevos (payment, receipt, repairOrder, accountSummary); los de auth, client y product devuelven otras formas. [CL, repo]
 - Validar la forma de la entrada en el controlador (Fail-Fast) y las reglas de negocio en el servicio. [CL, M3]
+- Listados (D43): `search` para texto libre, un parámetro por filtro exacto, `_desde`/`_hasta` y `_min`/`_max` para rangos, y `sort_by` y `sort_order` (`ASC`/`DESC`). El filtro y el orden se resuelven en SQL; el servicio valida contra una lista permitida y un valor no permitido cae al orden por defecto. Los listados viejos se migran de a uno. [autor]
 
 ## Manejo de errores
 
@@ -42,7 +43,7 @@ Fuentes: ver `FUENTES.md`. [repo] indica verificado en el código.
 - Estándar actual: `.statusCode`. Los módulos nuevos (payment, receipt, repairOrder, accountSummary, accountMovement) lo usan; los viejos (auth, user, client, product) siguen con `.status`; `repairOrder.controller.js` acepta ambos. Unificar está pendiente. [repo, CL, C08]
 - Los servicios traducen errores de base de datos (por ejemplo `ER_DUP_ENTRY`) a errores de dominio; el controlador no conoce MySQL. [C08]
 - Frontend: los servicios convierten el cuerpo de error del backend en `Error` que la interfaz atrapa y muestra (toast o alerta). [CL, C12]
-- Frontend, servicios nuevos: usan `services/apiClient.js` (hoy solo `apiGet`), que lanza `Error` con el mensaje del backend y `statusCode`, y desempaqueta `data` por defecto (D32). Los servicios viejos se migran de a uno. [autor]
+- Frontend, servicios nuevos: usan `services/apiClient.js` (`apiGet`, `apiPost` y `apiPut`), que lanza `Error` con el mensaje del backend y `statusCode`, y desempaqueta `data` por defecto (D32). Los servicios viejos se migran de a uno. [autor]
 
 ## Pruebas
 

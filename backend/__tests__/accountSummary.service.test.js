@@ -70,4 +70,44 @@ describe('AccountSummaryService Unit Tests', () => {
 
         expect(result.saldo_firme_actual).toBe(600);
     });
+
+    describe('getAllSummaries', () => {
+        beforeEach(() => {
+            AccountSummary.getTotals.mockResolvedValue({ total_debitos: 1500, total_creditos: 500 });
+            AccountSummary.findAllByClient.mockResolvedValue([
+                { id_cliente: 7, nombre: 'Cliente Test', total_debitos: 0.3, total_creditos: 0.1 }
+            ]);
+        });
+
+        it('debe armar los totales y el saldo de cada cliente redondeado a centavos', async () => {
+            const result = await AccountSummaryService.getAllSummaries({});
+
+            expect(result).toEqual({
+                totales: {
+                    total_debitos_confirmados: 1500,
+                    total_creditos_confirmados: 500,
+                    saldo_firme_actual: 1000
+                },
+                clientes: [{
+                    id_cliente: 7,
+                    nombre: 'Cliente Test',
+                    total_debitos_confirmados: 0.3,
+                    total_creditos_confirmados: 0.1,
+                    saldo_firme_actual: 0.2
+                }]
+            });
+        });
+
+        it.each([
+            ['sin criterios', {}, { search: null, sortBy: 'saldo', sortOrder: 'DESC' }],
+            ['con valores no permitidos', { search: '   ', sort_by: 'cuit', sort_order: 'X' },
+                { search: null, sortBy: 'saldo', sortOrder: 'DESC' }],
+            ['con valores válidos', { search: ' agro ', sort_by: 'nombre', sort_order: 'asc' },
+                { search: 'agro', sortBy: 'nombre', sortOrder: 'ASC' }]
+        ])('debe normalizar los criterios %s', async (_, criteria, esperado) => {
+            await AccountSummaryService.getAllSummaries(criteria);
+
+            expect(AccountSummary.findAllByClient).toHaveBeenCalledWith(esperado);
+        });
+    });
 });

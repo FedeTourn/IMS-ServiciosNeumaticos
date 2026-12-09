@@ -7,7 +7,39 @@ const ESTADOS_COMPUTABLES = {
     PAGO: 'Aceptado'
 };
 
+// Lista permitida de ordenamiento del listado general; cualquier otro valor cae al orden por defecto
+const COLUMNAS_ORDEN = ['nombre', 'total_debitos', 'total_creditos', 'saldo'];
+const SENTIDOS_ORDEN = ['ASC', 'DESC'];
+const ORDEN_POR_DEFECTO = { sortBy: 'saldo', sortOrder: 'DESC' };
+
 class AccountSummaryService {
+
+    /**
+     * Obtiene el estado de cuenta de todos los clientes con algún movimiento firme (extensión del
+     * Req. 29): los totales generales y el detalle por cliente, filtrado y ordenado según los
+     * criterios. Los totales suman siempre a todos los clientes, sin importar la búsqueda.
+     * @param {Object} criteria - Criterios de consulta provenientes del controlador.
+     * @param {string|null} criteria.search - Texto a buscar en el nombre del cliente.
+     * @param {string|null} criteria.sort_by - Columna de orden solicitada.
+     * @param {string|null} criteria.sort_order - Sentido solicitado.
+     * @returns {Promise<{totales: Object, clientes: Array<Object>}>} DTO del listado general.
+     */
+    static async getAllSummaries(criteria) {
+        // Qué movimientos computan lo define la vista `MovimientoCuenta`
+        const [totales, filas] = await Promise.all([
+            AccountSummary.getTotals(),
+            AccountSummary.findAllByClient(this.normalizeCriteria(criteria))
+        ]);
+
+        return {
+            totales: this.buildAmountsDto(totales),
+            clientes: filas.map((fila) => ({
+                id_cliente: fila.id_cliente,
+                nombre: fila.nombre,
+                ...this.buildAmountsDto(fila)
+            }))
+        };
+    }
 
     /**
      * Obtiene el resumen del estado de cuenta de un cliente: total de débitos confirmados
@@ -53,14 +85,38 @@ class AccountSummaryService {
      * @returns {Object} DTO del resumen del estado de cuenta.
      */
     static buildSummaryDto(cliente, totales) {
-        const saldo = totales.total_debitos - totales.total_creditos;
-
         return {
             cliente: { id_cliente: cliente.id_cliente, nombre: cliente.nombre },
-            total_debitos_confirmados: totales.total_debitos,
-            total_creditos_confirmados: totales.total_creditos,
+            ...this.buildAmountsDto(totales)
+        };
+    }
+
+    /**
+     * Traduce las sumas del modelo a los tres importes del contrato y calcula el saldo firme.
+     * @param {{total_debitos: number, total_creditos: number}} totales - Sumas devueltas por el modelo.
+     * @returns {{total_debitos_confirmados: number, total_creditos_confirmados: number, saldo_firme_actual: number}}
+     */
+    static buildAmountsDto({ total_debitos, total_creditos }) {
+        return {
+            total_debitos_confirmados: total_debitos,
+            total_creditos_confirmados: total_creditos,
             // Redondeo a centavos para evitar residuos de punto flotante al restar decimales
-            saldo_firme_actual: Math.round(saldo * 100) / 100
+            saldo_firme_actual: Math.round((total_debitos - total_creditos) * 100) / 100
+        };
+    }
+
+    /**
+     * Aplica la lista permitida y los valores por defecto a los criterios del listado general.
+     * @param {Object} criteria - Criterios crudos (`search`, `sort_by`, `sort_order`).
+     * @returns {{search: string|null, sortBy: string, sortOrder: string}} Criterios seguros para el modelo.
+     */
+    static normalizeCriteria({ search, sort_by, sort_order }) {
+        const sortOrder = sort_order?.toUpperCase();
+
+        return {
+            search: search?.trim() || null,
+            sortBy: COLUMNAS_ORDEN.includes(sort_by) ? sort_by : ORDEN_POR_DEFECTO.sortBy,
+            sortOrder: SENTIDOS_ORDEN.includes(sortOrder) ? sortOrder : ORDEN_POR_DEFECTO.sortOrder
         };
     }
 }

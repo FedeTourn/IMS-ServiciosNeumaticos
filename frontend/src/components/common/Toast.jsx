@@ -16,7 +16,9 @@ import React, { useEffect, useRef } from 'react';
 const Toast = ({ children, onClose, duration = 6000 }) => {
     // Referencia al ultimo `onClose`: evita reiniciar el temporizador si la pantalla pasa una funcion nueva en cada render
     const onCloseRef = useRef(onClose);
-    onCloseRef.current = onClose;
+    useEffect(() => {
+        onCloseRef.current = onClose;
+    }, [onClose]);
 
     useEffect(() => {
         const timer = setTimeout(() => onCloseRef.current(), duration);

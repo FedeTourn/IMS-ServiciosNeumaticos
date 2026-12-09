@@ -6,6 +6,8 @@ const ALIGN_CLASSES = {
     right: 'data-table-cell--right'
 };
 
+const ARIA_SORT = { ASC: 'ascending', DESC: 'descending' };
+
 const ROW_VARIANT_CLASSES = {
     muted: 'data-table-row--muted',
     highlight: 'data-table-row--highlight',
@@ -17,9 +19,13 @@ const ROW_VARIANT_CLASSES = {
  * Tabla de datos generica. Cada columna decide como mostrar su celda mediante `render`,
  * asi la misma tabla sirve para listados de distinta forma.
  * @param {Object} props - Propiedades del componente.
- * @param {Array<{key: string, label: string, align?: 'left'|'right', render: function(Object): React.ReactNode}>} props.columns -
+ * @param {Array<{key: string, label: string, align?: 'left'|'right', sortable?: boolean, render: function(Object): React.ReactNode}>} props.columns -
  * Columnas: `label` es el encabezado, `align` la alineacion del contenido (por defecto `left`)
- * y `render` recibe la fila y devuelve el contenido de la celda.
+ * y `render` recibe la fila y devuelve el contenido de la celda. Con `sortable` el encabezado
+ * es un boton que pide ordenar por la `key` de la columna (la tabla no reordena las filas).
+ * @param {string} [props.sortBy] - `key` de la columna por la que vienen ordenadas las filas.
+ * @param {'ASC'|'DESC'} [props.sortOrder] - Sentido del orden actual.
+ * @param {function(string)} [props.onSort] - Se invoca con la `key` al presionar un encabezado ordenable.
  * @param {Array<Object>} props.rows - Filas a mostrar.
  * @param {function(Object): string|number} props.getRowKey - Devuelve la clave unica de una fila.
  * @param {function(Object): (string|Array<string>|undefined)} [props.getRowVariant] - Variante o variantes
@@ -27,7 +33,9 @@ const ROW_VARIANT_CLASSES = {
  * (por ejemplo un saldo inicial), `tint-blue` y `tint-amber` le dan un fondo suave para distinguir tipos de fila.
  * @param {string} [props.emptyMessage='No hay datos para mostrar.'] - Texto cuando no hay filas.
  */
-const DataTable = ({ columns, rows, getRowKey, getRowVariant, emptyMessage = 'No hay datos para mostrar.' }) => {
+const DataTable = ({
+    columns, rows, getRowKey, getRowVariant, sortBy, sortOrder, onSort, emptyMessage = 'No hay datos para mostrar.'
+}) => {
     if (rows.length === 0) {
         return <div className="data-table-empty">{emptyMessage}</div>;
     }
@@ -38,8 +46,17 @@ const DataTable = ({ columns, rows, getRowKey, getRowVariant, emptyMessage = 'No
                 <thead>
                     <tr>
                         {columns.map((column) => (
-                            <th key={column.key} className={`data-table-head-cell ${ALIGN_CLASSES[column.align || 'left']}`}>
-                                {column.label}
+                            <th
+                                key={column.key}
+                                className={`data-table-head-cell ${ALIGN_CLASSES[column.align || 'left']}`}
+                                aria-sort={column.key === sortBy ? ARIA_SORT[sortOrder] : undefined}
+                            >
+                                {column.sortable ? (
+                                    <button type="button" className="data-table-sort" onClick={() => onSort(column.key)}>
+                                        {column.label}
+                                        {column.key === sortBy && <span aria-hidden="true">{sortOrder === 'ASC' ? ' ▲' : ' ▼'}</span>}
+                                    </button>
+                                ) : column.label}
                             </th>
                         ))}
                     </tr>

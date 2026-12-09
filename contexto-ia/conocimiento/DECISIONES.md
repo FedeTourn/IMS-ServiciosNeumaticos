@@ -183,7 +183,7 @@ Lista cronológica de lo que el autor confirmó u ordenó. Cada decisión lleva 
 - **Decisión:** el estado de cuenta de un cliente (Req. 29) se abre desde un botón «Cuenta» en la columna Acciones del listado de clientes, que navega a `/estados-cuenta/:id_cliente`. La ruta `/estados-cuenta` (Sidebar) deja de ser una pantalla en construcción y muestra un banner informativo que remite al listado de clientes. La consulta de todos los clientes (tarjetas de totales y tabla con el impacto de cada cliente en el saldo, con el mismo formato visual que los Req. 29 y 34) se implementará después, como extensión del Req. 29.
 - **Motivo:** los Req. 29 y 34 se definen siempre sobre un cliente y ningún documento especifica una pantalla general; el botón y el banner resuelven el acceso sin sumar alcance.
 - **Implementación de la UI:** el estado de cuenta de un cliente (`AccountStatementPage`) se arma con los componentes comunes nuevos `SummaryCard` y `PageHeader`, y la variante `error` de `Message`; el banner de `/estados-cuenta` usa `Message` y el botón «Cuenta» usa `Button`.
-- **Descartado por ahora:** listado general de saldos de todos los clientes (queda pendiente, no descartado); selector de cliente dentro de `/estados-cuenta`.
+- **Descartado por ahora:** listado general de saldos de todos los clientes (queda pendiente, no descartado); selector de cliente dentro de `/estados-cuenta`. La consulta de todos los clientes se implementó después (D44).
 - **Fuente:** [autor].
 
 ### D36. Prefijo de rutas contables
@@ -220,6 +220,16 @@ Lista cronológica de lo que el autor confirmó u ordenó. Cada decisión lleva 
 - **Decisión:** los IDs de `EstadoOrdenReparacion` y `EstadoProducto` se centralizan en constantes locales de `repairOrder.service.js` (`ESTADO_ORDEN`, `ESTADO_PRODUCTO`), en lugar de números fijos dispersos. La regla «una orden en Borrador no impacta el saldo» se cumple con la vista `MovimientoCuenta` (`computa_saldo`) y con `AccountSummary`, no con los métodos que proponía la spec.
 - **Descartado:** resolver los estados por consulta a la tabla (exige métodos nuevos en el modelo que ningún requerimiento pide hoy); `isOrderBalanceEligible` y el acumulador provisorio; un archivo de constantes compartido (no tiene un segundo consumidor).
 - **Fuente:** [autor, repo].
+
+### D43. Estándar de búsqueda, filtros y orden en los listados
+- **Decisión:** parámetros planos en el query string: `search` para texto libre, un parámetro por filtro exacto, `_desde`/`_hasta` y `_min`/`_max` para rangos, y `sort_by` y `sort_order` (`ASC`/`DESC`). El filtro y el orden se resuelven en SQL; el servicio valida contra una lista permitida y un valor no permitido cae al orden por defecto, sin error. Se aplica a todo el sistema de forma progresiva.
+- **Descartado:** estilo JSON:API (`filter[...]`, `sort=-campo`); lenguaje de consulta genérico (OData, RSQL); responder 400 ante un orden no permitido; filtrar en el navegador; un hook `useListQuery` que guarde los filtros en la URL (se reevalúa al migrar el segundo listado).
+- **Fuente:** [autor].
+
+### D44. Estado de cuenta de todos los clientes (extensión del Req. 29)
+- **Decisión:** `/estados-cuenta` muestra los totales generales y una tabla por cliente, ordenada por saldo descendente por defecto. Aparecen solo los clientes con algún movimiento que computa saldo, incluidos los inactivos. Los totales no dependen de la búsqueda. Las sumas se leen de la vista `MovimientoCuenta`.
+- **Descartado:** el banner que remitía al listado de clientes; sumar sobre las tablas `OrdenReparacion` y `Pago` como hace el resumen de un cliente.
+- **Fuente:** [autor].
 
 ## Sesión de destilación (aclaraciones del autor)
 

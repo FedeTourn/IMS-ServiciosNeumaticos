@@ -70,6 +70,7 @@ Los requerimientos viven en `Requirements/` (`BACKLOG.csv` y los `Req_NN.md`); n
 - `computa_saldo` no se guarda: se calcula en cada consulta sobre la vista `MovimientoCuenta`. — Req. 33. [C17]
 - El resumen por cliente (Req. 29) es una agregación simple de montos por estado, sin función de ventana. — Req. 29. [autor, R]
 - Un cliente inactivo mantiene su estado de cuenta consultable; solo se responde 404 si el cliente no existe. — Req. 29. [autor]
+- El estado de cuenta general lista solo los clientes con movimientos que computan saldo, incluidos los inactivos; sus totales no cambian al buscar. — Req. 29. [autor]
 - La pantalla de movimientos por cliente muestra por defecto solo lo que computa (órdenes 'Cerrada' y pagos 'Aceptado'); un interruptor «Mostrar movimientos que no afectan el saldo» agrega el resto del rango (borradores, pendientes y rechazados), atenuados y sin saldo progresivo. Un banner fijo explica qué computa. — Req. 34. [C19, autor]
 - El movimiento de una orden se ubica por su fecha de cierre, que es cuando el cliente ya puede retirar o ya retiró lo que debe pagar; una orden no tiene fecha de entrega. — Req. 30, 33. [autor]
 - Una orden en 'Borrador' no genera un movimiento firme: se ve en la vista solo a modo de consulta («lo que se viene»), ubicada por su fecha de creación, y no se asienta en el saldo ni en la liquidación. — Req. 30, 33, 34. [autor]
