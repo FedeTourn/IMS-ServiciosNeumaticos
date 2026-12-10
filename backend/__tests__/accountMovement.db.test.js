@@ -137,4 +137,63 @@ describe('Movimientos de cuenta (vista MovimientoCuenta) - Pruebas contra la bas
             expect(res.body.success).toBe(false);
         });
     });
+
+    // Req. 35. Debe quedar al final del archivo: modifica los datos que usan las pruebas anteriores.
+    describe('Actualización de movimientos al modificar un borrador', () => {
+        const URL_MOVIMIENTOS = '/api/accounts/1/movements?fecha_desde=2026-11-01&fecha_hasta=2026-11-30';
+        const SALDO_FIRME = 180000; // OR-1 cerrada (480000) - PAG-1 aceptado (300000)
+
+        beforeAll(async () => {
+            if (process.env.NODE_ENV === 'test') {
+                await db.execute('SET FOREIGN_KEY_CHECKS = 0;');
+                await db.execute('TRUNCATE TABLE Producto;');
+                await db.execute('SET FOREIGN_KEY_CHECKS = 1;');
+
+                // Catálogos que exige la válvula: se insertan solo si la base de test no los tiene.
+                // El estado 3 ("Reparado") es el que asigna la edición de la orden.
+                await db.execute("INSERT IGNORE INTO EstadoProducto (id_estado, nombre) VALUES (1, 'Recibido'), (3, 'Reparado')");
+                await db.execute("INSERT IGNORE INTO TipoProducto (id_tipo, nombre) VALUES (1, 'Tipo Test')");
+                await db.execute("INSERT IGNORE INTO ModeloProducto (id_modelo, nombre, tipo) VALUES (1, 'Modelo Test', 1)");
+
+                await db.execute('INSERT INTO Producto (id_producto, id_cliente, estado, modelo, id_orden_reparacion) VALUES (10, 1, 1, 1, 2)');
+                await db.execute(`INSERT INTO Pago (id_pago, id_cliente, id_estado_pago, id_medio_pago, monto, fecha_recepcion) VALUES
+                    (4, 1, 1, 1, 50000, '2026-11-25')`);
+            }
+        });
+
+        /** Consulta los movimientos del cliente y devuelve el indicado junto con el saldo final. */
+        const consultarMovimiento = async (idOrigen) => {
+            const res = await request(app).get(URL_MOVIMIENTOS);
+            const { movimientos } = res.body.data;
+
+            return {
+                movimiento: movimientos.find((m) => m.id_movimiento_origen === idOrigen),
+                saldoFinal: movimientos[movimientos.length - 1].saldo_acumulado
+            };
+        };
+
+        it('debe reflejar el nuevo importe y fecha de un pago en "Borrador" sin alterar el saldo firme', async () => {
+            const res = await request(app)
+                .put('/api/payments/4')
+                .send({ monto: 65000, fecha_recepcion: '2026-11-26' });
+            expect(res.statusCode).toBe(200);
+
+            const { movimiento, saldoFinal } = await consultarMovimiento('PAG-4');
+
+            expect(movimiento).toMatchObject({ monto: 65000, fecha_movimiento: '2026-11-26', computa_saldo: false });
+            expect(saldoFinal).toBe(SALDO_FIRME);
+        });
+
+        it('debe reflejar el nuevo importe de una orden en "Borrador" sin alterar el saldo firme', async () => {
+            const res = await request(app)
+                .put('/api/repair-orders/2')
+                .send({ items: [{ id_producto: 10, precio_final: 250000 }], es_cerrada: false });
+            expect(res.statusCode).toBe(200);
+
+            const { movimiento, saldoFinal } = await consultarMovimiento('OR-2');
+
+            expect(movimiento).toMatchObject({ monto: 250000, computa_saldo: false });
+            expect(saldoFinal).toBe(SALDO_FIRME);
+        });
+    });
 });

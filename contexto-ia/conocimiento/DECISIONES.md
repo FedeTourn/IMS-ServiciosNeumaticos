@@ -241,6 +241,11 @@ Lista cronológica de lo que el autor confirmó u ordenó. Cada decisión lleva 
 - **Descartado:** función de ventana en SQL.
 - **Fuente:** [autor].
 
+### D47. Actualización de movimientos sin código adicional (Req. 35)
+- **Decisión:** el requerimiento se cumple con la vista `MovimientoCuenta` y con la consulta que hace el estado de cuenta cada vez que se ingresa. Solo se agregaron pruebas de integración.
+- **Descartado:** caché con invalidación, encabezados `Cache-Control` en los PUT, disparador de recarga en la interfaz, aviso «Movimientos de cuenta actualizados» y refresco al enfocar la pestaña.
+- **Fuente:** [autor].
+
 ## Sesión de destilación (aclaraciones del autor)
 
 - Las válvulas de una orden en 'Borrador' pasan a 'Reparado' porque, si están para incluirse, ya fueron reparadas. [autor]

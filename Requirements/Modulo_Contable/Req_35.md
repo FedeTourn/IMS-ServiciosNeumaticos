@@ -1,115 +1,53 @@
-**Requerimiento 35: Modificación movimientos de cuenta**
+**Requerimiento 35: Modificación de movimientos de cuenta**
+
+**Estado de implementación:** cumplido por el diseño de la consulta de movimientos, sin código de producción adicional, con pruebas de integración (`accountMovement.db.test.js`) aprobadas.
 
 ### Resumen del Requerimiento
 
-El objetivo central de este requerimiento es asegurar la sincronización automática, inmediata y consistente del estado de cuenta y del libro de movimientos ante cualquier alteración de una Orden de Reparación o un Pago en estado "Borrador". Al haberse estructurado el estado de cuenta contable como una derivación lógica en tiempo real basada en la vista relacional `MovimientoCuenta` (sin persistencia física de asientos duplicados), la actualización en la base de datos se produce de forma inherente e instantánea al mutar el documento de origen en MySQL. En consecuencia, la responsabilidad técnica principal de este requerimiento radica en invalidar y refrescar la consulta de movimientos en la capa de datos y en el cliente tras registrarse una edición, garantizando que el usuario visualice de inmediato las modificaciones de importes, fechas o referencias sin discrepancias de estado.
+Cuando se modifica una Orden de Reparación o un Pago, los movimientos de cuenta asociados deben actualizarse de forma automática, sin intervención del usuario y sin alterar el saldo firme del cliente mientras el documento modificado no compute.
+
+Los movimientos de cuenta no se almacenan: se derivan en cada consulta de la vista relacional `MovimientoCuenta`, que une (`UNION ALL`) las tablas `OrdenReparacion` y `Pago`. En consecuencia, no existe una copia del dato que deba sincronizarse, y toda modificación confirmada sobre el documento de origen se refleja en la consulta siguiente.
 
 ---
 
-### Backend (Capa de Datos, Servicio y Exposición)
+### Backend
 
-* **Model (`AccountMovement.js`, `Payment.js` y `RepairOrder.js`):** Gracias a la arquitectura de vista relacional `MovimientoCuenta` implementada con `UNION ALL`, las mutaciones ejecutadas a través de `Payment.update` o `RepairOrder.update` impactan directamente sobre la fuente de datos. El modelo `AccountMovement.js` no requiere procedimientos de reconciliación física ni triggers, garantizando que cualquier lectura posterior (`findByClientAndDateRange` o `getAccountStatementByClient`) extraiga los datos frescos directamente de las tuplas maestras actualizadas en MySQL.
+* **Datos (`MovimientoCuenta`, `Account.js`):** las lecturas se realizan directamente sobre la vista. No se requieren triggers, procedimientos de reconciliación ni tablas de asientos.
+* **Escritura (`PUT /api/payments/:id`, `PUT /api/repair-orders/:id`):** las operaciones de modificación existentes actualizan las tablas de origen. La modificación de una orden se ejecuta en una transacción, por lo que la consulta de movimientos nunca observa un estado parcial.
 
+### Frontend
 
-* **Service (`accountMovement.service.js`, coordinado con `payment.service.js` y `repairOrder.service.js`):** Al ejecutarse una actualización sobre un pago u orden en borrador, el servicio orquestador asegura la ejecución atómica de la mutación. En caso de manejarse almacenamiento en memoria caché para consultas analíticas de clientes, el servicio ejecuta la invalidación explícita de la clave de caché asociada a los movimientos de dicho cliente.
-
-
-* **Controller (`payment.controller.js` y `repairOrder.controller.js`):** Responden a las peticiones exitosas de actualización (`PUT /api/payments/:id` y `PUT /api/repair-orders/:id`) despachando los códigos HTTP semánticos (`200 OK`) junto con el payload del recurso actualizado y encabezados HTTP (`Cache-Control: no-cache`) para prevenir que respuestas cacheadas por intermediarios devuelvan datos contables obsoletos.
-
----
-
-### Frontend (Capa de Integración y Presentación)
-
-* **Integración API (`accountMovement.service.js` y `accountStatement.service.js`):** Provee los métodos asíncronos para volver a consultar la cronología y estado de cuenta del cliente (`apiGetAccountMovements` / `apiGetAccountStatement`) inmediatamente después de que las promesas de mutación (`apiUpdatePayment` o `apiUpdateRepairOrder`) se resuelvan de manera satisfactoria.
-
-
-* **UI (`AccountStatementPage.jsx`, `AccountMovementList.jsx` o modales de edición):** Componente interactivo desarrollado en React.js con TailwindCSS. Al confirmar la modificación de un comprobante en estado "Borrador", el componente dispara la invalidación y refetching del estado de la grilla de movimientos (vía re-ejecución del hook `useEffect` o invocación directa de la función de recarga), refrescando los importes y datos modificados en la tabla sin requerir una recarga manual del navegador (`F5`).
-
-
+* **UI (`AccountStatementPage.jsx`, `AccountMovementsGrid.jsx`):** los pagos y las órdenes se modifican en sus propias pantallas (`/pagos/:id`, `/ordenes-reparacion/:id`). Al ingresar nuevamente al estado de cuenta, el resumen de saldo y la grilla de movimientos se vuelven a consultar.
 
 ---
 
 ### Reglas de Negocio Clave
 
-* **Sincronización Transaccional Inherente:** Toda modificación aplicada sobre un pago o una orden en estado "Borrador" debe reflejarse automáticamente en la consulta de movimientos del cliente al estar sustentada sobre la vista relacional derivada `MovimientoCuenta`.
-
-
-* **Invariancia del Balance Computable:** La modificación de atributos descriptivos o de importes en un documento con estado "Borrador" continúa manteniendo su bandera `computa_saldo = 0`, asegurando que la actualización del movimiento descriptivo no distorsione ni altere el saldo consolidado firme del cliente.
-
-
-* **Frescura de Datos (Data Freshness):** Ningún componente de la interfaz debe mantener en memoria una versión desfasada de los movimientos de cuenta tras haberse procesado un cambio sobre una orden o pago asociado.
-
-
+* **Actualización automática:** toda modificación de una orden o de un pago se refleja en los movimientos del cliente sin ninguna acción adicional.
+* **Solo se modifican borradores:** una orden "Cerrada" y un pago fuera del estado "Borrador" no admiten modificaciones (`409`).
+* **Saldo firme invariante:** un documento en "Borrador" no computa saldo (`computa_saldo = 0`), por lo que modificar su importe o su fecha cambia el movimiento informado, pero no el saldo del cliente.
 
 ---
 
-### Desglose Atómico de Tareas (WBS) por Componente Arquitectónico
+### Verificación
 
-#### 0. Base de Datos
+Las pruebas de integración modifican un documento a través de la API y consultan luego los movimientos del cliente:
 
-* *(Sin tareas nuevas)*. Se apoya de manera estricta en la vista SQL `MovimientoCuenta` y en las sentencias de actualización existentes en las tablas maestras `Pago` y `OrdenReparacion`.
-
-
-
-#### 1. Capa de Datos (`backend/src/models/AccountMovement.js`)
-
-
-
-* **Tarea 1.1:** En `AccountMovement.js`, auditar que los métodos de lectura sobre la vista `MovimientoCuenta` ejecuten lecturas directas y consistentes sobre la conexión activa de MySQL, evitando el uso de consultas intermedias congeladas.
-
-
-* **Tarea 1.2:** Asegurar que los métodos `Payment.update` y `RepairOrder.update` finalicen sus transacciones con `COMMIT` antes de que cualquier hilo de lectura concurrente consulte los movimientos de cuenta del cliente.
-
-
-
-#### 2. Capa de Lógica de Negocio (`backend/src/services/`)
-
-
-
-* **Tarea 2.1:** En `accountMovement.service.js`, estructurar la función de refresco/invalidación para asegurar que cualquier capa intermedia de caché en memoria (si aplica en la sesión) elimine las entradas vinculadas a `id_cliente` tras una mutación exitosa de borradores.
-
-
-* **Tarea 2.2:** Validar que la respuesta devuelta por los servicios de actualización incluya el `id_cliente` impactado para que la capa de exposición o el cliente web identifiquen con precisión qué estado de cuenta debe ser sincronizado.
-
-
-
-#### 3. Capa de Exposición (`backend/src/controllers/`)
-
-
-
-* **Tarea 3.1:** En los métodos `handleUpdatePayment` y `handleUpdateRepairOrder`, incorporar directivas de encabezado HTTP (`res.set('Cache-Control', 'no-store')`) para asegurar que el navegador o proxies no almacenen respuestas intermedias al consultar movimientos contables.
-
-
-
-#### 4. Capa de Integración Frontend (`frontend/src/services/`)
-
-
-
-* **Tarea 4.1:** En los servicios cliente (`payment.service.js` y `repairOrder.service.js`), garantizar que tras completar una petición PUT exitosa se devuelvan los metadatos completos para coordinar la reactualización del estado contable.
-
-
-
-#### 5. Capa de Presentación (`frontend/src/pages/` o `frontend/src/components/`)
-
-
-
-* **Tarea 5.1:** En la pantalla que contiene la visualización de cuenta corriente (`AccountStatementPage.jsx` o modal integrado de movimientos), implementar un disparador de actualización (ej. bandera de refresco `refreshKey` o callback `onMovementUpdated`).
-
-
-* **Tarea 5.2:** Conectar el cierre exitoso del formulario de edición de pagos o de órdenes en borrador con el disparador de actualización, ejecutando inmediatamente una nueva llamada a la API (`apiGetAccountMovements` / `apiGetAccountStatement`).
-
-
-* **Tarea 5.3:** Actualizar el estado local en React (`useState`) con la colección recién devuelta, renderizando la grilla estilizada con TailwindCSS con los datos actualizados y exhibiendo un toast sutil de confirmación: *"Movimientos de cuenta actualizados"*.
-
-
+| Caso | Resultado esperado |
+|---|---|
+| Modificar el importe y la fecha de un pago en "Borrador" | El movimiento muestra los valores nuevos y el saldo firme no cambia. |
+| Modificar el importe de una orden en "Borrador" | El movimiento muestra el importe nuevo y el saldo firme no cambia. |
 
 ---
 
-##### ⚠️ Gestión de Riesgos y Advertencias de Arquitectura
+### Alternativas descartadas
 
+| Alternativa | Motivo |
+|---|---|
+| Caché de movimientos con invalidación explícita | El sistema no almacena los movimientos en caché. |
+| Encabezados `Cache-Control` en las operaciones de modificación | No influyen sobre la consulta de movimientos, que es una petición distinta. |
+| Disparador de recarga en el estado de cuenta y aviso "Movimientos de cuenta actualizados" | Desde esa pantalla no se modifican documentos; la consulta se repite al volver a ingresar. |
 
+### Limitación conocida
 
-1. **Riesgo de Datos Obsoletos por Caching en el Cliente:** Si el frontend o librerías de petición HTTP aplican políticas agresivas de almacenamiento en memoria sin invalidación explícita, el usuario podría editar un pago en borrador y seguir viendo el importe anterior en la grilla de movimientos de la cuenta corriente. La invocación explícita del refetch tras el guardado es un requisito obligatorio de consistencia visual.
-
-
-2. **Impacto Nulo en Balances Firmes:** Se debe verificar exhaustivamente que la modificación de un comprobante en estado "Borrador" no compute jamás saldo contable exigible en la corrida de actualización. La reactualización visual debe reflejar los nuevos textos o importes del borrador manteniendo inalterado el valor monetario del saldo consolidado.
+Un estado de cuenta que permanece abierto en otra pestaña o en otro puesto mientras se modifica un documento muestra los datos anteriores hasta que se recarga. Se considera aceptable para el uso previsto, en red interna y con pocos usuarios simultáneos.
