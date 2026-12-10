@@ -136,6 +136,50 @@ exports.findByClientAndDateRange = async (clientId, { fecha_desde = null, fecha_
         params.push(fecha_hasta_exclusiva);
     }
 
+    return queryMovements(conditions, params);
+};
+
+/**
+ * Calcula el saldo firme de un cliente anterior a una fecha: débitos menos créditos de los
+ * movimientos que computan saldo y cuya `fecha_movimiento` es anterior (compartido con el Req. 30).
+ * @param {number} clientId - Identificador del cliente.
+ * @param {string} date - Límite exclusivo (`YYYY-MM-DD`).
+ * @returns {Promise<number>} Saldo; 0 si no hay movimientos previos.
+ */
+exports.getFirmBalanceBefore = async (clientId, date) => {
+    const query = `
+        SELECT COALESCE(SUM(CASE WHEN m.id_orden_reparacion IS NOT NULL THEN m.monto ELSE -m.monto END), 0) AS saldo
+        FROM MovimientoCuenta m
+        WHERE m.id_cliente = ? AND m.computa_saldo = 1 AND m.fecha_movimiento < ?
+    `;
+
+    try {
+        const [rows] = await db.query(query, [clientId, date]);
+        return Number(rows[0].saldo);
+    } catch (error) {
+        console.error('Error calculando el saldo anterior del cliente:', error);
+        throw error;
+    }
+};
+
+/**
+ * Consulta los movimientos de un cliente que no computan saldo y cuya `fecha_movimiento` es
+ * anterior a una fecha, en orden cronológico ascendente (Req. 30.2). No filtra por estado:
+ * cuáles se informan lo decide el servicio.
+ * @param {number} clientId - Identificador del cliente.
+ * @param {string} date - Límite exclusivo (`YYYY-MM-DD`).
+ * @returns {Promise<Array<Object>>} Filas con las mismas columnas que `findByClientAndDateRange`.
+ */
+exports.findNonFirmBefore = async (clientId, date) =>
+    queryMovements(['m.id_cliente = ?', 'm.computa_saldo = 0', 'm.fecha_movimiento < ?'], [clientId, date]);
+
+/**
+ * Lee movimientos de la vista `MovimientoCuenta` con su `detalle`, en orden cronológico ascendente.
+ * @param {Array<string>} conditions - Condiciones SQL propias del modelo, que se unen con `AND`.
+ * @param {Array<*>} params - Valores de las condiciones, en el mismo orden.
+ * @returns {Promise<Array<Object>>} Filas de movimientos.
+ */
+const queryMovements = async (conditions, params) => {
     const query = `
         SELECT
             m.id_movimiento_origen,
@@ -164,29 +208,6 @@ exports.findByClientAndDateRange = async (clientId, { fecha_desde = null, fecha_
         return rows;
     } catch (error) {
         console.error('Error consultando los movimientos de cuenta:', error);
-        throw error;
-    }
-};
-
-/**
- * Calcula el saldo firme de un cliente anterior a una fecha: débitos menos créditos de los
- * movimientos que computan saldo y cuya `fecha_movimiento` es anterior (compartido con el Req. 30).
- * @param {number} clientId - Identificador del cliente.
- * @param {string} date - Límite exclusivo (`YYYY-MM-DD`).
- * @returns {Promise<number>} Saldo; 0 si no hay movimientos previos.
- */
-exports.getFirmBalanceBefore = async (clientId, date) => {
-    const query = `
-        SELECT COALESCE(SUM(CASE WHEN m.id_orden_reparacion IS NOT NULL THEN m.monto ELSE -m.monto END), 0) AS saldo
-        FROM MovimientoCuenta m
-        WHERE m.id_cliente = ? AND m.computa_saldo = 1 AND m.fecha_movimiento < ?
-    `;
-
-    try {
-        const [rows] = await db.query(query, [clientId, date]);
-        return Number(rows[0].saldo);
-    } catch (error) {
-        console.error('Error calculando el saldo anterior del cliente:', error);
         throw error;
     }
 };

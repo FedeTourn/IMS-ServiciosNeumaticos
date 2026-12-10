@@ -12,7 +12,8 @@ const ROW_VARIANT_CLASSES = {
     muted: 'data-table-row--muted',
     highlight: 'data-table-row--highlight',
     'tint-blue': 'data-table-row--tint-blue',
-    'tint-amber': 'data-table-row--tint-amber'
+    'tint-amber': 'data-table-row--tint-amber',
+    shaded: 'data-table-row--shaded'
 };
 
 /**
@@ -30,7 +31,8 @@ const ROW_VARIANT_CLASSES = {
  * @param {function(Object): string|number} props.getRowKey - Devuelve la clave unica de una fila.
  * @param {function(Object): (string|Array<string>|undefined)} [props.getRowVariant] - Variante o variantes
  * visuales de una fila (se pueden combinar): `muted` la atenua (informativa), `highlight` la resalta
- * (por ejemplo un saldo inicial), `tint-blue` y `tint-amber` le dan un fondo suave para distinguir tipos de fila.
+ * (por ejemplo un saldo inicial), `tint-blue` y `tint-amber` le dan un fondo suave para distinguir tipos de fila, y `shaded` un
+ * fondo gris que tambien se imprime.
  * @param {string} [props.emptyMessage='No hay datos para mostrar.'] - Texto cuando no hay filas.
  */
 const DataTable = ({

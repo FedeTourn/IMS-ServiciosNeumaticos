@@ -8,6 +8,7 @@ import LoginPage from './pages/Login/LoginPage';
 // import ConstructionPage from './pages/ConstructionPage';
 import AccountStatementsPage from './pages/AccountStatements/AccountStatementsPage';
 import AccountStatementPage from './pages/AccountStatements/AccountStatementPage';
+import SettlementPage from './pages/AccountStatements/SettlementPage';
 import Layout from './components/Layout/Layout';
 
 // Rutas de Configuracion
@@ -119,6 +120,7 @@ function App() {
                     {/*-- ESTADOS DE CUENTA --*/}
                     <Route path="/estados-cuenta" element={<AccountStatementsPage />} />
                     <Route path="/estados-cuenta/:id_cliente" element={<AccountStatementPage />} />
+                    <Route path="/estados-cuenta/:id_cliente/liquidacion" element={<SettlementPage />} />
 
                     <Route path="*" element={<Navigate to="/Inicio" replace />} />
                   </Routes>

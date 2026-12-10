@@ -246,6 +246,11 @@ Lista cronológica de lo que el autor confirmó u ordenó. Cada decisión lleva 
 - **Descartado:** caché con invalidación, encabezados `Cache-Control` en los PUT, disparador de recarga en la interfaz, aviso «Movimientos de cuenta actualizados» y refresco al enfocar la pestaña.
 - **Fuente:** [autor].
 
+### D48. Liquidación: acceso y formato (Req. 30)
+- **Decisión:** se genera con el período consultado en la grilla de movimientos y se previsualiza en una pantalla propia. El documento usa el membrete y los datos del cliente de las órdenes de reparación, muestra el CUIT solo si está cargado y distingue los pagos en gris. Sus archivos son los de `account` (D45).
+- **Descartado:** selector de fechas propio o en un diálogo; liquidación dentro del estado de cuenta; replicar el formato de la planilla que usa hoy el taller; archivos `settlement` separados.
+- **Fuente:** [autor].
+
 ## Sesión de destilación (aclaraciones del autor)
 
 - Las válvulas de una orden en 'Borrador' pasan a 'Reparado' porque, si están para incluirse, ya fueron reparadas. [autor]

@@ -11,4 +11,7 @@ router.get('/:clientId/summary', accountController.handleGetSummary);
 // GET /api/accounts/:clientId/movements?fecha_desde=&fecha_hasta=
 router.get('/:clientId/movements', accountController.handleGetAccountMovements);
 
+// GET /api/accounts/:clientId/settlement?fecha_desde=&fecha_hasta=
+router.get('/:clientId/settlement', accountController.handleGetSettlement);
+
 module.exports = router;

@@ -666,8 +666,17 @@ body {
   .message--info {
     @apply bg-blue-50 border border-blue-100 text-blue-700;
   }
+  .message--warning {
+    @apply bg-amber-50 border border-amber-200 text-amber-800;
+  }
   .message--error {
     @apply bg-red-50 border border-red-100 text-red-700;
+  }
+  .disclosure-label {
+    @apply cursor-pointer font-bold underline;
+  }
+  .disclosure-content {
+    @apply mt-2;
   }
 
   /* Componentes comunes (components/common): Toast */
@@ -804,6 +813,49 @@ body {
   .data-table-empty {
     @apply p-10 text-center text-gray-400 italic;
   }
+  .document {
+    @apply space-y-6 p-8 rounded-xl border border-gray-100 bg-white shadow-sm text-sm text-gray-700;
+  }
+  .document-header {
+    @apply flex flex-wrap items-start justify-between gap-4 pb-4 border-b-2 border-gray-800;
+  }
+  .document-title {
+    @apply text-xl font-black text-gray-800;
+  }
+  .document-issuer {
+    @apply text-right text-xs;
+  }
+  .document .data-table-head-cell,
+  .document .data-table-cell {
+    @apply border border-gray-400;
+  }
+  .document-order-number {
+    @apply block text-right;
+  }
+  .data-table-row--shaded {
+    @apply bg-gray-200;
+    /* Sin esto el navegador no imprime el fondo */
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .document-fields {
+    @apply grid grid-cols-[auto_1fr] gap-x-4 gap-y-1;
+  }
+  .document-fields dt {
+    @apply font-bold text-gray-500;
+  }
+  .document-totals {
+    @apply grid grid-cols-[auto_auto] justify-end gap-x-8 gap-y-1 text-right tabular-nums;
+  }
+  .document-total--final {
+    @apply pt-2 border-t border-gray-800 text-lg font-black text-gray-800;
+  }
+  .document-footnote {
+    @apply text-xs text-gray-400 italic;
+  }
+  .action-bar {
+    @apply flex justify-end gap-3;
+  }
 }
 
 @media print {
@@ -830,6 +882,25 @@ body {
   body *::before,
   body *::after {
     color: #000 !important;
+  }
+
+  /* Elementos que solo tienen sentido en pantalla */
+  .no-print {
+    display: none !important;
+  }
+
+  /* El documento ocupa la hoja, sin el marco de tarjeta */
+  .document {
+    border: none;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  /* La tabla debe entrar en el ancho de la hoja: se permite cortar líneas */
+  .document .data-table-cell,
+  .document .data-table-head-cell {
+    white-space: normal;
+    padding: 6px;
   }
 
   .ro-header {

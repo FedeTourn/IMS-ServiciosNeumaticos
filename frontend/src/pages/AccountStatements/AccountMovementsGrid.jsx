@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import MovementsTable from '../../components/common/MovementsTable';
 import Input from '../../components/common/Input';
 import Checkbox from '../../components/common/Checkbox';
@@ -15,6 +16,7 @@ const BANNER_TEXT = "El saldo de cuenta corriente contempla únicamente Órdenes
  * @param {number|string} props.clientId - Cliente cuyos movimientos se consultan.
  */
 const AccountMovementsGrid = ({ clientId }) => {
+    const navigate = useNavigate();
     const [range, setRange] = useState(getLastMonthRange);
     const [appliedRange, setAppliedRange] = useState(range);
     const [showNonComputing, setShowNonComputing] = useState(false);
@@ -55,6 +57,10 @@ const AccountMovementsGrid = ({ clientId }) => {
                 <Input label="Desde" type="date" value={range.fecha_desde} onChange={handleRangeChange('fecha_desde')} />
                 <Input label="Hasta" type="date" value={range.fecha_hasta} onChange={handleRangeChange('fecha_hasta')} />
                 <Button disabled={!isRangeValid} onClick={() => setAppliedRange(range)}>Consultar</Button>
+                {/* Liquida el período consultado (el que muestra la tabla), no lo que se esté editando */}
+                <Button variant="secondary" onClick={() => navigate(buildSettlementPath(clientId, appliedRange))}>
+                    Generar liquidación
+                </Button>
             </div>
 
             <Checkbox
@@ -82,6 +88,16 @@ const AccountMovementsGrid = ({ clientId }) => {
         </section>
     );
 };
+
+/**
+ * Ruta de la liquidacion de un cliente para un periodo (Req. 30).
+ * @param {number|string} clientId - Identificador del cliente.
+ * @param {{fecha_desde: string, fecha_hasta: string}} range - Periodo a liquidar.
+ * @returns {string} Ruta con las fechas en la query.
+ */
+function buildSettlementPath(clientId, range) {
+    return `/estados-cuenta/${clientId}/liquidacion?${new URLSearchParams(range)}`;
+}
 
 /**
  * Texto cuando no hay movimientos visibles: distingue un periodo vacio de uno con movimientos ocultos.

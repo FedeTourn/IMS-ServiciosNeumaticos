@@ -7,6 +7,9 @@ const ESTADOS_COMPUTABLES = {
     PAGO: 'Aceptado'
 };
 
+// Estados no firmes que todavía pueden resolverse (Req. 30.2). Un pago "Rechazado" es final
+const ESTADOS_ACCIONABLES = ['Borrador', 'Pendiente de acreditación'];
+
 // Lista permitida de ordenamiento del listado general; cualquier otro valor cae al orden por defecto
 const COLUMNAS_ORDEN = ['nombre', 'total_debitos', 'total_creditos', 'saldo'];
 const SENTIDOS_ORDEN = ['ASC', 'DESC'];
@@ -15,7 +18,8 @@ const ORDEN_POR_DEFECTO = { sortBy: 'saldo', sortOrder: 'DESC' };
 const ISO_DATE_FORMAT = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
- * Lógica de negocio de la cuenta corriente: resúmenes de saldo (Req. 29) y movimientos (Req. 33 y 34).
+ * Lógica de negocio de la cuenta corriente: resúmenes de saldo (Req. 29), movimientos (Req. 33 y 34)
+ * y liquidaciones (Req. 30).
  */
 class AccountService {
 
@@ -100,6 +104,59 @@ class AccountService {
     }
 
     /**
+     * Genera la liquidación de un cliente para un período (Req. 30): saldo inicial, movimientos
+     * firmes con su saldo progresivo, totales y saldo final. Informa aparte los movimientos no
+     * firmes que quedan afuera: todos los del período y, de los anteriores, solo los accionables.
+     * No se guarda: se calcula en cada consulta.
+     * @param {number} clientId - Identificador del cliente.
+     * @param {string|null} fechaDesde - Inicio del período (`YYYY-MM-DD`), obligatorio.
+     * @param {string|null} fechaHasta - Fin del período (`YYYY-MM-DD`), obligatorio e inclusive.
+     * @returns {Promise<{cliente: Object, periodo: Object, fecha_emision: string, saldo_inicial: number,
+     * movimientos: Array<Object>, total_debitos: number, total_creditos: number, saldo_final: number,
+     * movimientos_excluidos: {en_periodo: Array<Object>, anteriores: Array<Object>}}>} DTO de la liquidación.
+     * @throws {Error} Error con `statusCode` 400 si falta una fecha, es inválida o están invertidas,
+     * o 404 si el cliente no existe.
+     */
+    static async getSettlement(clientId, fechaDesde, fechaHasta) {
+        if (!fechaDesde || !fechaHasta) {
+            throw this.buildError("Las fechas 'fecha_desde' y 'fecha_hasta' son obligatorias.", 400);
+        }
+        const range = this.buildDateRange(fechaDesde, fechaHasta);
+        const cliente = await this.assertClientExists(clientId);
+
+        const [saldoInicial, periodRows, previousRows] = await Promise.all([
+            Account.getFirmBalanceBefore(clientId, fechaDesde),
+            Account.findByClientAndDateRange(clientId, range),
+            Account.findNonFirmBefore(clientId, fechaDesde)
+        ]);
+
+        const enPeriodo = periodRows.map((row) => this.normalizeMovement(row));
+        const firmes = this.addRunningBalance(enPeriodo.filter((m) => m.computa_saldo), saldoInicial);
+        const totales = this.sumByType(firmes);
+
+        return {
+            cliente: {
+                id_cliente: cliente.id_cliente,
+                nombre: cliente.nombre,
+                cuit: cliente.cuit,
+                direccion: cliente.direccion
+            },
+            periodo: { fecha_desde: fechaDesde, fecha_hasta: fechaHasta },
+            fecha_emision: this.getToday(),
+            saldo_inicial: saldoInicial,
+            movimientos: firmes,
+            ...totales,
+            saldo_final: this.roundToCents(saldoInicial + totales.total_debitos - totales.total_creditos),
+            movimientos_excluidos: {
+                en_periodo: enPeriodo.filter((m) => !m.computa_saldo).map((m) => this.addVoucherType(m)),
+                anteriores: previousRows
+                    .filter((row) => ESTADOS_ACCIONABLES.includes(row.estado))
+                    .map((row) => this.addVoucherType(this.normalizeMovement(row)))
+            }
+        };
+    }
+
+    /**
      * Obtiene los movimientos de cuenta de un cliente (órdenes de reparación como débitos y pagos
      * como créditos), en orden cronológico ascendente, con la bandera `computa_saldo` de cada uno.
      * Ambas fechas son opcionales y el rango es inclusivo en los dos extremos.
@@ -144,8 +201,7 @@ class AccountService {
         return {
             total_debitos_confirmados: total_debitos,
             total_creditos_confirmados: total_creditos,
-            // Redondeo a centavos para evitar residuos de punto flotante al restar decimales
-            saldo_firme_actual: Math.round((total_debitos - total_creditos) * 100) / 100
+            saldo_firme_actual: this.roundToCents(total_debitos - total_creditos)
         };
     }
 
@@ -195,15 +251,41 @@ class AccountService {
         return movements.map((movement) => {
             if (movement.computa_saldo) {
                 const signed = movement.tipo_movimiento === 'DEBITO' ? movement.monto : -movement.monto;
-                // Redondeo a centavos para no arrastrar residuos de punto flotante
-                balance = Math.round((balance + signed) * 100) / 100;
+                balance = this.roundToCents(balance + signed);
             }
-            return {
-                ...movement,
-                tipo_comprobante: movement.id_orden_reparacion ? 'Orden' : 'Pago',
-                saldo_acumulado: balance
-            };
+            return { ...this.addVoucherType(movement), saldo_acumulado: balance };
         });
+    }
+
+    /**
+     * Agrega a un movimiento el tipo de comprobante que lo originó.
+     * @param {Object} movement - Movimiento normalizado.
+     * @returns {Object} Movimiento con `tipo_comprobante` ('Orden' | 'Pago').
+     */
+    static addVoucherType(movement) {
+        return { ...movement, tipo_comprobante: movement.id_orden_reparacion ? 'Orden' : 'Pago' };
+    }
+
+    /**
+     * Suma por separado los débitos y los créditos de un conjunto de movimientos.
+     * @param {Array<Object>} movements - Movimientos normalizados.
+     * @returns {{total_debitos: number, total_creditos: number}} Totales redondeados a centavos.
+     */
+    static sumByType(movements) {
+        const sum = (type) => this.roundToCents(movements
+            .filter((m) => m.tipo_movimiento === type)
+            .reduce((total, m) => total + m.monto, 0));
+
+        return { total_debitos: sum('DEBITO'), total_creditos: sum('CREDITO') };
+    }
+
+    /**
+     * Redondea un importe a centavos, para no arrastrar residuos de punto flotante.
+     * @param {number} amount - Importe a redondear.
+     * @returns {number} Importe con dos decimales como máximo.
+     */
+    static roundToCents(amount) {
+        return Math.round(amount * 100) / 100;
     }
 
     /**

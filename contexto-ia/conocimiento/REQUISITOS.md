@@ -64,7 +64,7 @@ Los requerimientos viven en `Requirements/` (`BACKLOG.csv` y los `Req_NN.md`); n
 - 'Rechazado' no se asigna por edición: solo se alcanza al resolver un pago 'Pendiente de acreditación'; este termina en 'Aceptado' o 'Rechazado'. — Req. 32.2. [M6, repo]
 - Un pago 'Rechazado' no computa saldo. — Req. 32.3. [C19]
 
-## Cuenta corriente y liquidaciones (Req. 29, 33, 34 y 35 implementados; 30 en curso o pendiente)
+## Cuenta corriente y liquidaciones (Req. 29, 30, 33, 34 y 35 implementados)
 
 - Computan saldo las órdenes 'Cerradas' y los pagos 'Aceptados'; los borradores, pendientes y rechazados no. — Req. 29, 33, 33.1. [C17, M6, R]
 - `computa_saldo` no se guarda: se calcula en cada consulta sobre la vista `MovimientoCuenta`. — Req. 33. [C17]

@@ -42,3 +42,20 @@ export const apiGetAccountSummary = (clientId) => apiGet(`/accounts/${clientId}/
  */
 export const apiGetAccountMovements = (clientId, range = {}) =>
     apiGet(`/accounts/${clientId}/movements`, { params: range });
+
+/**
+ * Genera la liquidación de un cliente para un período (Req. 30): saldo inicial, movimientos firmes,
+ * totales y saldo final. Aparte informa los movimientos no firmes que quedaron excluidos, tanto los
+ * del período como los anteriores todavía accionables. No se guarda en el sistema.
+ * Cada movimiento tiene la misma forma que en `apiGetAccountMovements`.
+ * @param {number|string} clientId - Identificador del cliente.
+ * @param {string} fechaDesde - Inicio del período (`YYYY-MM-DD`).
+ * @param {string} fechaHasta - Fin del período (`YYYY-MM-DD`), inclusive.
+ * @returns {Promise<{cliente: {id_cliente: number, nombre: string, cuit: (string|null), direccion: (string|null)},
+ * periodo: {fecha_desde: string, fecha_hasta: string}, fecha_emision: string, saldo_inicial: number,
+ * movimientos: Array<Object>, total_debitos: number, total_creditos: number, saldo_final: number,
+ * movimientos_excluidos: {en_periodo: Array<Object>, anteriores: Array<Object>}}>} Liquidación.
+ * @throws {Error} Error con `statusCode` (400 fechas faltantes o inválidas, 404 cliente inexistente).
+ */
+export const apiGetSettlement = (clientId, fechaDesde, fechaHasta) =>
+    apiGet(`/accounts/${clientId}/settlement`, { params: { fecha_desde: fechaDesde, fecha_hasta: fechaHasta } });

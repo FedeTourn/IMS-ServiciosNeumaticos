@@ -70,6 +70,33 @@ exports.handleGetAccountMovements = async (req, res) => {
 };
 
 /**
+ * Endpoint de generación de la liquidación de un cliente para un período (Req. 30).
+ * Valida la forma del identificador y delega al servicio las fechas (ambas obligatorias), la
+ * existencia del cliente y el cálculo de la liquidación.
+ * Responde `200` con `{ success, data: { cliente, periodo, fecha_emision, saldo_inicial,
+ * movimientos, total_debitos, total_creditos, saldo_final, movimientos_excluidos } }`.
+ * @param {Object} req - Objeto de petición Express (`params.clientId`, `query.fecha_desde`, `query.fecha_hasta`).
+ * @param {Object} res - Objeto de respuesta Express.
+ */
+exports.handleGetSettlement = async (req, res) => {
+    try {
+        const clientId = parseClientId(req.params.clientId);
+        const { fecha_desde, fecha_hasta } = req.query;
+
+        const settlement = await AccountService.getSettlement(
+            clientId,
+            toQueryText(fecha_desde),
+            toQueryText(fecha_hasta)
+        );
+
+        return res.status(200).json({ success: true, data: settlement });
+
+    } catch (error) {
+        return sendError(res, error, 'generar la liquidación');
+    }
+};
+
+/**
  * Convierte el identificador de cliente de la ruta a número.
  * @param {string} rawId - Valor recibido en la URL.
  * @returns {number} Identificador entero y positivo.
